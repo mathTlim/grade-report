@@ -139,12 +139,12 @@ tfoot td{font-weight:600}
     <input id="file" type="file" accept=".xlsx" multiple hidden>
     <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
     <span><strong>나이스 교과목별 일람표(.xlsx)를 끌어다 놓거나 클릭해서 선택하세요</strong>
-    <span class="muted">나이스 정기시험조회 &gt; 교과목별일람표조회-전체학급 · 같은 과목의 1차·2차 지필, 수행평가 파일을 한꺼번에 올려도 됩니다</span></span>
+    <span class="muted">나이스 정기시험조회 &gt; 교과목별일람표조회-전체학급 · 같은 과목의 1차·2차 파일을 한꺼번에 올려도 됩니다</span></span>
   </label>
   <div id="loadErr" class="alert bad hidden"></div>
   <div id="intro" class="steps">
     <div class="st"><span class="n">1</span><b class="t">일람표 올리기</b><span class="muted">나이스 [정기시험조회] - <b>[교과목별일람표조회-전체학급]</b>에서 학년도·학기·고사·학년·과목을 고르고 엑셀 파일로 내려받아 위 상자에 올리세요. 1차·2차를 함께 올리면 점수 변화도 볼 수 있습니다.</span></div>
-    <div class="st"><span class="n">2</span><b class="t">산출 방법 고르기</b><span class="muted">과목 유형(5등급+A~E, A~E만, A·B·C, P)과 반영비율, 성취도 고정분할·추정분할을 정합니다.</span></div>
+    <div class="st"><span class="n">2</span><b class="t">산출 방법 고르기</b><span class="muted">과목 유형(5등급+A~E, A~E만, A·B·C, P)과 시험별 성취도 고정분할·추정분할을 정합니다.</span></div>
     <div class="st"><span class="n">3</span><b class="t">엑셀로 내려받기</b><span class="muted">점수순·학번순 시트에 석차, 5등급, 성취도와 등급별·성취도별 인원 표가 들어갑니다. 1차·2차가 있으면 변화 시트도 함께 만듭니다.</span></div>
   </div>
 
@@ -160,7 +160,7 @@ tfoot td{font-weight:600}
       <div id="check"></div>
       <label id="drop2" class="drop compact">
         <input id="file2" type="file" accept=".xlsx" multiple hidden>
-        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span><span><strong>파일 추가</strong> <span class="muted">1차·2차 지필, 수행평가 파일을 끌어다 놓거나 클릭</span></span>
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span><span><strong>파일 추가</strong> <span class="muted">1차·2차 지필 파일을 끌어다 놓거나 클릭</span></span>
       </label>
     </section>
 
@@ -266,11 +266,11 @@ const TYPES={
   abc:{name:'A·B·C',levels:['A','B','C'],fixed:[80,60],grade:false,note:'성취도 A·B·C 3단계로 산출합니다. 석차등급은 없습니다.'},
   p:{name:'P',levels:null,grade:false,note:'이수 여부(P)만 기록합니다. 응시자는 모두 P로 표시됩니다.'}
 };
-const ROLES={'1':'1차 지필','2':'2차 지필',perf:'수행평가'};
-const SHORT={'1':'1차','2':'2차',perf:'수행'};
-const ROLE_ORDER=['1','2','perf'];
+const ROLES={'1':'1차 지필','2':'2차 지필'};
+const SHORT={'1':'1차','2':'2차'};
+const ROLE_ORDER=['1','2'];
 const newLv=()=>({mode:'fixed',cuts:{5:['','','',''],3:['','']}});
-const S={comps:[],grade:0,type:'g5',lv:{'1':newLv(),'2':newLv(),perf:newLv()},ratio:{'1':'','2':'','perf':''},target:null,sort:'score',dsort:'delta',res:null,imp:null,notice:''};
+const S={comps:[],grade:0,type:'g5',lv:{'1':newLv(),'2':newLv()},ratio:{'1':'','2':''},target:null,sort:'score',dsort:'delta',res:null,imp:null,notice:''};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number.isInteger(n)?String(n):String(Math.round(n*100)/100);
@@ -361,7 +361,7 @@ function parseSheet(ws){
   return {meta,students,excluded,expect,headers,kind:'grid'};
 }
 
-// 학번 목록형 (수행평가 등): 학번 열 + 점수 열
+// 학번 목록형: 학번 열 + 점수 열
 function parseIdTable(ws){
   const R=ws.rowCount,C=ws.columnCount;
   for(let r=1;r<=Math.min(R,40);r++)for(let c=1;c<=C;c++){
@@ -416,7 +416,6 @@ function guessRole(meta,name,kind){
     const m=s.match(/([12])\s*(?:회|차)/);if(m)return m[1];
     if(/중간/.test(s))return '1';if(/기말/.test(s))return '2';
   }
-  if(kind==='id')return 'perf';
   return null;
 }
 
@@ -581,7 +580,7 @@ function renderMethod(){
     }
     const rs=ratioState();
     $('ratioSum').textContent=rs.ok?`합계 ${fmt(rs.W)}%`:'';
-    $('ratioNote').textContent=rs.ok&&rs.W<100?`합계가 100%가 아니면 올린 영역만 합산해 만점 ${fmt(rs.W)}점 기준으로 계산합니다. 예: 지필 1·2차만 올리고 각 30%면 60점 만점`:'각 영역 점수를 만점 대비 비율로 바꾼 뒤 반영비율을 곱해 더합니다';
+    $('ratioNote').textContent=rs.ok&&rs.W<100?`합계가 100%가 아니면 만점 ${fmt(rs.W)}점 기준으로 계산합니다`:'각 시험 점수를 만점 대비 비율로 바꾼 뒤 반영비율을 곱해 더합니다';
     const opts=[...cs.map(c=>c.role),'sum'];
     $('targetSeg').innerHTML=opts.map(r=>`<button data-g="${r}" class="${S.target===r?'on':''}">${r==='sum'?'합산 (반영비율)':ROLES[r]}</button>`).join('');
   }
@@ -635,10 +634,10 @@ function render(keepFiles){
   $('dl').disabled=!R.N||!R.cr.ok;
   renderStudents();
   $('exBox').classList.toggle('hidden',!R.excluded.length);
-  $('exTitle').textContent=S.target==='sum'?'합산 제외 (한 영역이라도 점수가 없는 학생)':'미응시 (등급·성취도 계산에서 제외)';
+  $('exTitle').textContent=S.target==='sum'?'합산 제외 (두 시험 중 하나라도 점수가 없는 학생)':'미응시 (등급·성취도 계산에서 제외)';
   $('exList').innerHTML=R.excluded.map(x=>`<span class="chip">${x.id} ${esc(x.why)}</span>`).join('');
   $('sNote').textContent=S.target==='sum'
-    ?'반영비율로 합산한 참고용 결과입니다. 영역별 환산점수는 소수 둘째 자리에서 반올림해 더했으며, 미응시 인정점 등은 반영하지 않았습니다.'
+    ?'반영비율로 합산한 참고용 결과입니다. 시험별 환산점수는 소수 둘째 자리에서 반올림해 더했으며, 수행평가와 미응시 인정점은 반영하지 않았습니다.'
     :'정기시험 한 번의 점수로 낸 참고용 결과입니다. 실제 학기 석차등급은 지필·수행 반영비율을 합산한 점수로 산출됩니다.';
   S.imp=improvement();
   renderImp();
@@ -759,7 +758,7 @@ async function exportXlsx(){
     ['학번','사유'].forEach((h,j)=>put(row,C0+j,h,headStyle));row++;
     R.excluded.forEach(x=>{put(row,C0,x.id);put(row,C0+1,x.why);row++});row++;
   }
-  if(S.target==='sum'){note('반영비율로 합산한 참고용 결과입니다.');note('영역별 환산점수는 소수 둘째 자리에서 반올림해 더했으며, 미응시 인정점은 반영하지 않았습니다.')}
+  if(S.target==='sum'){note('반영비율로 합산한 참고용 결과입니다.');note('시험별 환산점수는 소수 둘째 자리에서 반올림해 더했으며, 수행평가와 미응시 인정점은 반영하지 않았습니다.')}
   else{note('정기시험 한 번의 점수로 낸 참고용 결과입니다.');note('실제 학기 석차등급은 지필·수행 반영비율을 합산한 점수로 산출됩니다.')}
 
   // 1차 → 2차 변화
@@ -813,6 +812,7 @@ async function addBuffer(buf,name){
   if(!best)return `${name}: '반/번호' 또는 '학번' 머리글을 찾지 못했습니다. 나이스 '정기시험 교과목별 일람표' 파일인지 확인하세요.`;
   let role=guessRole(best.meta,name,best.kind);
   if(!role)role=ROLE_ORDER.find(r=>!comp(r))||'2';
+  if(role==='perf')return `${name}: 수행평가 파일은 받지 않습니다. 1차·2차 지필 일람표만 올려 주세요.`;
   const old=comp(role);
   if(old){S.comps=S.comps.filter(c=>c!==old);S.notice=`${ROLES[role]} 자리에 있던 '${old.file}'을(를) '${name}'(으)로 바꿨습니다. 구분이 틀렸다면 표에서 고쳐 주세요.`}
   const byKey=new Map();best.students.forEach(x=>byKey.set(keyOf(x.ban,x.no),x));best.excluded.forEach(x=>byKey.set(keyOf(x.ban,x.no),{...x,s:null}));
