@@ -118,6 +118,14 @@ tfoot td{font-weight:600}
 .mx td.diag{background:var(--soft);font-weight:600}
 .mx td.zero{color:var(--line-strong)}
 .mx th.rh{position:static}
+.lvrow{padding:14px 0;border-top:1px solid var(--line)}
+.lvrow:first-child{border-top:0;padding-top:0}
+.lvhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.lvhead b{font-weight:500;font-size:14px;min-width:72px}
+.lvhead .tag{font-size:12px;color:var(--ok);background:var(--ok-bg);border-radius:9999px;padding:2px 9px}
+.lvrow .cuts{margin-top:12px}
+#sumCuts{margin-top:14px;background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px}
+#sumCuts span{color:var(--mute2);font-size:12px;display:block;margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -182,16 +190,10 @@ tfoot td{font-weight:600}
 
     <section class="panel" id="levelPanel">
       <h2>성취도 기준</h2>
-      <div class="seg" id="modeSeg">
-        <button data-m="fixed" class="on">고정분할</button>
-        <button data-m="est">추정분할</button>
-      </div>
-      <div id="fixedInfo" class="note"></div>
-      <div id="estBox" class="hidden">
-        <div class="cuts" id="cutsIn"></div>
-        <div class="note" id="cutNote"></div>
-        <div id="cutErr" class="alert bad hidden"></div>
-      </div>
+      <div id="lvRows"></div>
+      <div id="sumCuts" class="hidden"></div>
+      <div class="note" id="cutNote"></div>
+      <div id="cutErr" class="alert bad hidden"></div>
     </section>
 
     <div class="grid cols2" id="sumGrid">
@@ -267,7 +269,8 @@ const TYPES={
 const ROLES={'1':'1차 지필','2':'2차 지필',perf:'수행평가'};
 const SHORT={'1':'1차','2':'2차',perf:'수행'};
 const ROLE_ORDER=['1','2','perf'];
-const S={comps:[],grade:0,type:'g5',mode:'fixed',cuts:{5:['','','',''],3:['','']},ratio:{'1':'','2':'','perf':''},target:null,sort:'score',dsort:'delta',res:null,imp:null,notice:''};
+const newLv=()=>({mode:'fixed',cuts:{5:['','','',''],3:['','']}});
+const S={comps:[],grade:0,type:'g5',lv:{'1':newLv(),'2':newLv(),perf:newLv()},ratio:{'1':'','2':'','perf':''},target:null,sort:'score',dsort:'delta',res:null,imp:null,notice:''};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number.isInteger(n)?String(n):String(Math.round(n*100)/100);
@@ -453,18 +456,32 @@ function dataFor(target){
   }
   return {list,excluded,max:rs.W,rs,cs};
 }
-function cutsFor(max){
+// 한 시험(영역)의 분할점수: 고정분할이면 만점×비율, 추정분할이면 입력값
+function cutsForRole(role){
   const t=TYPES[S.type];if(!t.levels)return {ok:true,cuts:[]};
-  if(S.mode==='fixed')return {ok:true,cuts:t.fixed.map(p=>max*p/100)};
-  const L=t.levels,n=L.length-1;
-  const c=S.cuts[L.length].map(v=>v===''?NaN:parseFloat(v));
+  const c0=comp(role),max=c0.max,lv=S.lv[role];
+  if(lv.mode==='fixed')return {ok:true,cuts:t.fixed.map(p=>max*p/100)};
+  const L=t.levels,n=L.length-1;const who=S.comps.length>1?ROLES[role]+': ':'';
+  const c=lv.cuts[L.length].map(v=>v===''?NaN:parseFloat(v));
   const errs=[];
-  if(c.some(isNaN))errs.push(`분할점수 ${n}칸을 모두 입력하세요.`);
+  if(c.some(isNaN))errs.push(`${who}분할점수 ${n}칸을 모두 입력하세요.`);
   else{
-    if(c.some(v=>v<0||v>max))errs.push(`분할점수는 0~${fmt(max)} 사이여야 합니다.`);
-    for(let i=0;i<n-1;i++)if(!(c[i]>c[i+1])){errs.push(L.slice(0,n).map((x,k)=>`${x}/${L[k+1]}`).join(' > ')+' 순서로 작아져야 합니다.');break}
+    if(c.some(v=>v<0||v>max))errs.push(`${who}분할점수는 0~${fmt(max)} 사이여야 합니다.`);
+    for(let i=0;i<n-1;i++)if(!(c[i]>c[i+1])){errs.push(who+L.slice(0,n).map((x,k)=>`${x}/${L[k+1]}`).join(' > ')+' 순서로 작아져야 합니다.');break}
   }
-  return errs.length?{ok:false,errs}:{ok:true,cuts:c};
+  return errs.length?{ok:false,errs,role}:{ok:true,cuts:c};
+}
+// 분석 대상의 분할점수. 합산이면 각 영역 분할점수를 점수와 같은 방식(÷만점×반영비율)으로 환산해 더함
+function cutsFor(target,rs){
+  const t=TYPES[S.type];if(!t.levels)return {ok:true,cuts:[]};
+  if(target!=='sum')return cutsForRole(target);
+  if(!rs||!rs.ok)return {ok:false,errs:[]};
+  const roles=sortedComps().filter(c=>rs.w[c.role]>0).map(c=>c.role);
+  const errs=[],bad=[];const cuts=t.levels.slice(1).map(()=>0);
+  for(const r of roles){const cr=cutsForRole(r);if(!cr.ok){errs.push(...cr.errs);bad.push(r);continue}
+    cr.cuts.forEach((v,k)=>cuts[k]+=r2(v/comp(r).max*rs.w[r]))}
+  if(errs.length)return {ok:false,errs,bad};
+  return {ok:true,cuts:cuts.map(r2),roles};
 }
 function compute(){
   const t=TYPES[S.type];
@@ -472,7 +489,7 @@ function compute(){
   const st=d.list.map(x=>{const k=keyOf(x.ban,x.no);return {...x,k,id:sid(k)}});
   rankList(st);
   const N=st.length;
-  const cr=cutsFor(d.max);
+  const cr=d.err?{ok:false,errs:[]}:cutsFor(S.target,d.rs);
   if(!t.levels)st.forEach(x=>x.a='P');
   else if(cr.ok)st.forEach(x=>{const k=cr.cuts.findIndex(c=>x.s>=c-1e-9);x.a=t.levels[k<0?t.levels.length-1:k]});
   const grades=[1,2,3,4,5].map(gr=>{const a=st.filter(x=>x.g===gr);return {gr,n:a.length,lo:a.length?a[a.length-1].s:null,hi:a.length?a[0].s:null}});
@@ -490,9 +507,16 @@ function improvement(){
   const c1=comp('1'),c2=comp('2');if(!c1||!c2)return null;
   const prep=c=>{const l=rankList(c.students.map(x=>({...x,k:keyOf(x.ban,x.no)})));const m=new Map();l.forEach(x=>m.set(x.k,{...x,p:x.s/c.max*100,N:l.length}));return m};
   const m1=prep(c1),m2=prep(c2);
+  // 각 시험 자신의 분할점수로 성취도
+  const t=TYPES[S.type];
+  const lvCuts=role=>{if(!t.levels)return null;const cr=cutsForRole(role);return cr.ok?cr.cuts:null};
+  const k1=lvCuts('1'),k2=lvCuts('2');const hasLv=!!(k1&&k2);
+  const lev=(cuts,s)=>{const k=cuts.findIndex(c=>s>=c-1e-9);return k<0?t.levels.length-1:k};
   const rows=[];let only1=0,only2=0;
   for(const [k,a] of m1){const b=m2.get(k);if(!b){only1++;continue}
-    rows.push({k,id:sid(k),ban:a.ban,no:a.no,s1:a.s,s2:b.s,p1:a.p,p2:b.p,d:r2(b.p-a.p),r1:a.r,r2:b.r,dr:a.r-b.r,g1:a.g,g2:b.g,N1:a.N,N2:b.N})}
+    const row={k,id:sid(k),ban:a.ban,no:a.no,s1:a.s,s2:b.s,p1:a.p,p2:b.p,d:r2(b.p-a.p),r1:a.r,r2:b.r,dr:a.r-b.r,g1:a.g,g2:b.g,N1:a.N,N2:b.N};
+    if(hasLv){row.l1=lev(k1,a.s);row.l2=lev(k2,b.s);row.a1=t.levels[row.l1];row.a2=t.levels[row.l2]}
+    rows.push(row)}
   for(const k of m2.keys())if(!m1.has(k))only2++;
   const n=rows.length;
   const avg=f=>n?rows.reduce((p,x)=>p+f(x),0)/n:0;
@@ -502,7 +526,8 @@ function improvement(){
   const bans=[...new Set(rows.map(x=>x.ban))].sort((a,b)=>a-b);
   const byClass=bans.map(ban=>{const a=rows.filter(x=>x.ban===ban);const m=f=>a.reduce((p,x)=>p+f(x),0)/a.length;return {ban,n:a.length,a1:m(x=>x.p1),a2:m(x=>x.p2),d:m(x=>x.p2)-m(x=>x.p1)}});
   const scaled=c1.max!==100||c2.max!==100;
-  return {rows,n,only1,only2,a1:avg(x=>x.p1),a2:avg(x=>x.p2),up,down,same:n-up-down,gUp,gDown,gSame:n-gUp-gDown,mx,byClass,scaled,c1,c2};
+  const lUp=hasLv?rows.filter(x=>x.l2<x.l1).length:0,lDown=hasLv?rows.filter(x=>x.l2>x.l1).length:0;
+  return {rows,n,only1,only2,a1:avg(x=>x.p1),a2:avg(x=>x.p2),up,down,same:n-up-down,gUp,gDown,gSame:n-gUp-gDown,mx,byClass,scaled,c1,c2,hasLv,lUp,lDown,lSame:n-lUp-lDown};
 }
 
 /* ---------- 화면 ---------- */
@@ -563,15 +588,23 @@ function renderMethod(){
   $('levelPanel').classList.toggle('hidden',!t.levels);
   if(t.levels){
     const L=t.levels;
-    $('fixedInfo').textContent=L.map((x,k)=>k<L.length-1?`${t.fixed[k]}% 이상 ${x}`:`${t.fixed[k-1]}% 미만 ${x}`).join(', ').replace(/^/,'만점 대비 ');
-    const want=L.length;
-    if($('cutsIn').dataset.n!==String(want)){
-      $('cutsIn').dataset.n=want;
-      $('cutsIn').innerHTML=L.slice(0,-1).map((x,k)=>`<label>${x}/${L[k+1]} 분할점수<input data-c="${k}" type="number" step="any" inputmode="decimal" value="${esc(S.cuts[want][k])}"></label>`).join('');
+    // 시험(영역)마다 고정/추정분할과 분할점수를 따로 받음
+    const sig=L.length+'|'+cs.map(c=>c.role+':'+S.lv[c.role].mode).join(',');
+    if($('lvRows').dataset.sig!==sig){
+      $('lvRows').dataset.sig=sig;
+      $('lvRows').innerHTML=cs.map(c=>{const lv=S.lv[c.role];
+        return `<div class="lvrow" data-role="${c.role}"><div class="lvhead">${multi?`<b>${ROLES[c.role]}</b>`:''}<div class="seg"><button data-m="fixed" class="${lv.mode==='fixed'?'on':''}">고정분할</button><button data-m="est" class="${lv.mode==='est'?'on':''}">추정분할</button></div><span class="tag hidden"></span></div>`+
+          (lv.mode==='fixed'?`<div class="note fx"></div>`:`<div class="cuts">${L.slice(0,-1).map((x,k)=>`<label>${x}/${L[k+1]} 분할점수<input data-c="${k}" type="number" step="any" inputmode="decimal" value="${esc(lv.cuts[L.length][k])}"></label>`).join('')}</div>`)+`</div>`}).join('');
     }
-    $('cutNote').textContent=`분할점수와 같은 점수는 위 성취도로 처리합니다. 예: ${L[0]}/${L[1]}가 71.5이면 71.5점은 ${L[0]}`;
-    $('estBox').classList.toggle('hidden',S.mode!=='est');$('fixedInfo').classList.toggle('hidden',S.mode!=='fixed');
-    [...$('modeSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
+    const rs=multi?ratioState():null;
+    $('lvRows').querySelectorAll('.lvrow').forEach(row=>{const r=row.dataset.role,c=comp(r);
+      const fx=row.querySelector('.fx');
+      if(fx)fx.textContent=`만점 ${fmt(c.max)}점 대비 `+L.map((x,k)=>k<L.length-1?`${t.fixed[k]}% 이상 ${x}`:`${t.fixed[k-1]}% 미만 ${x}`).join(', ');
+      const tag=row.querySelector('.tag');
+      const used=S.target==='sum'?!!(rs&&rs.ok&&rs.w[r]>0):S.target===r;
+      tag.textContent=S.target==='sum'?'합산에 반영':'지금 분석 중';tag.classList.toggle('hidden',!multi||!used);
+    });
+    $('cutNote').textContent=`분할점수와 같은 점수는 위 성취도로 처리합니다. 예: ${L[0]}/${L[1]}가 71.5이면 71.5점은 ${L[0]}`+(multi?' · 1차→2차 변화의 성취도는 각 시험의 기준으로 정합니다':'');
   }
 }
 function render(keepFiles){
@@ -588,12 +621,16 @@ function render(keepFiles){
   $('gFoot').innerHTML=`<tr><td>합계</td><td></td><td>${R.N}</td><td></td><td></td></tr>`;
   // 성취도
   const ce=$('cutErr');
-  if(!R.cr.ok){ce.innerHTML=R.cr.errs.map(esc).join('<br>');ce.classList.remove('hidden')}else ce.classList.add('hidden');
-  $('cutsIn').querySelectorAll('input').forEach(i=>i.classList.toggle('err',!R.cr.ok&&S.mode==='est'));
+  if(!R.cr.ok&&R.cr.errs.length){ce.innerHTML=R.cr.errs.map(esc).join('<br>');ce.classList.remove('hidden')}else ce.classList.add('hidden');
+  if(t.levels)$('lvRows').querySelectorAll('.lvrow').forEach(row=>{const bad=S.lv[row.dataset.role].mode==='est'&&!cutsForRole(row.dataset.role).ok;row.querySelectorAll('input').forEach(i=>i.classList.toggle('err',bad))});
+  const sc=$('sumCuts');
+  if(t.levels&&S.target==='sum'&&R.cr.ok){const L=t.levels;
+    sc.innerHTML=`<span>합산 분할점수 (만점 ${fmt(R.max)}점) · 각 시험 분할점수 ÷ 만점 × 반영비율을 더한 값</span>`+R.cr.cuts.map((v,k)=>`${L[k]}/${L[k+1]} <b>${fmt(v)}</b>`).join(' &nbsp;·&nbsp; ');
+    sc.classList.remove('hidden')}else sc.classList.add('hidden');
   if(R.levels){
     $('aBody').innerHTML=R.levels.map(x=>`<tr><td><b>${x.L}</b></td><td>${x.range}</td><td>${x.n}</td><td>${R.N?(x.n/R.N*100).toFixed(1):'0.0'}%</td></tr>`).join('');
     $('aFoot').innerHTML=`<tr><td>합계</td><td></td><td>${R.N}</td><td>${R.N?'100.0':'0.0'}%</td></tr>`;
-    $('aNote').textContent=`${targetLabel(R)} · 응시자 ${R.N}명 기준`+(t.levels&&S.mode==='fixed'&&R.max!==100?` · 만점 ${fmt(R.max)}점 기준으로 환산`:'');
+    $('aNote').textContent=`${targetLabel(R)} · 응시자 ${R.N}명 기준`+(t.levels&&S.target!=='sum'&&S.lv[S.target].mode==='fixed'&&R.max!==100?` · 만점 ${fmt(R.max)}점 기준으로 환산`:'')+(t.levels&&S.target==='sum'?' · 합산 분할점수 기준':'');
   }else{$('aBody').innerHTML=`<tr><td colspan="4" class="muted">${R.err?'반영비율을 확인하세요':'분할점수를 입력하면 표시됩니다'}</td></tr>`;$('aFoot').innerHTML='';$('aNote').textContent=''}
   $('dl').disabled=!R.N||!R.cr.ok;
   renderStudents();
@@ -632,7 +669,8 @@ function renderImp(){
     ['두 시험 모두 응시',`${I.n}<small>명</small>`],
     ['평균'+sc,`${I.a1.toFixed(1)} → ${I.a2.toFixed(1)}<small class="${cls(I.a2-I.a1)}">${fmtD(I.a2-I.a1)}</small>`],
     ['점수 향상 / 유지 / 하락',`<span class="up">${I.up}</span> / ${I.same} / <span class="down">${I.down}</span>`],
-    ...(t.grade?[['등급 상승 / 유지 / 하락',`<span class="up">${I.gUp}</span> / ${I.gSame} / <span class="down">${I.gDown}</span>`]]:[])
+    ...(t.grade?[['등급 상승 / 유지 / 하락',`<span class="up">${I.gUp}</span> / ${I.gSame} / <span class="down">${I.gDown}</span>`]]:[]),
+    ...(I.hasLv?[['성취도 상승 / 유지 / 하락',`<span class="up">${I.lUp}</span> / ${I.lSame} / <span class="down">${I.lDown}</span>`]]:[])
   ].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
   const notes=[];
   if(I.scaled)notes.push(`만점이 달라(1차 ${fmt(I.c1.max)}점, 2차 ${fmt(I.c2.max)}점) 100점 기준으로 환산해 비교합니다`);
@@ -649,6 +687,7 @@ function impCols(){
   const t=TYPES[S.type];const I=S.imp;
   const cols=[['학번',x=>x.id],['1차',x=>fmt(x.s1)],['2차',x=>fmt(x.s2)],['변화'+(I.scaled?'(환산)':''),x=>`<span class="${cls(x.d)}">${fmtD(x.d)}</span>`],['1차 석차',x=>x.r1],['2차 석차',x=>x.r2],['석차 변화',x=>`<span class="${cls(x.dr)}">${x.dr>0?'▲'+x.dr:x.dr<0?'▼'+(-x.dr):'-'}</span>`]];
   if(t.grade)cols.push(['1차 등급',x=>x.g1],['2차 등급',x=>x.g2]);
+  if(I.hasLv)cols.push(['1차 성취도',x=>x.a1],['2차 성취도',x=>`<span class="${cls(x.l1-x.l2)}">${x.a2}</span>`]);
   return cols;
 }
 function renderImpRows(){
@@ -698,7 +737,8 @@ async function exportXlsx(){
   const note=(t2)=>{const c=s1.getCell(row,C0);c.value=t2;c.font={italic:true,size:9,color:{argb:'FF595959'}};row++};
   const title=(t2)=>{const c=s1.getCell(row,C0);c.value=t2;c.font={bold:true,size:11};row++};
   title('기본 정보');
-  const lvlDesc=!t.levels?'P (이수)':S.mode==='fixed'?`고정분할 (${t.fixed.join('/')}%)`:'추정분할 ('+R.cr.cuts.map(fmt).join(' / ')+')';
+  const descRole=r=>S.lv[r].mode==='fixed'?`고정분할 (${t.fixed.join('/')}%)`:'추정분할 ('+cutsForRole(r).cuts.map(fmt).join(' / ')+')';
+  const lvlDesc=!t.levels?'P (이수)':S.target!=='sum'?descRole(S.target):`합산 분할점수 ${R.cr.cuts.map(fmt).join(' / ')} ← `+R.cr.roles.map(r=>`${SHORT[r]} ${descRole(r)}`).join(', ');
   const info=[['과목',subject],['시험',cs.map(c=>`${ROLES[c.role]}: ${examLabel(c)||c.file}`).join(' · ')],['학년',S.grade?`${S.grade}학년`:''],['과목 유형',t.name],['분석 점수',targetLabel(R)],['만점',R.max],['응시자',`${R.N}명 (평균 ${R.avg.toFixed(1)})`],[S.target==='sum'?'합산 제외':'미응시',`${R.excluded.length}명`],['성취도 기준',lvlDesc]];
   info.forEach(([k,v])=>{put(row,C0,k,c=>{c.font={bold:true};c.fill=fill('F2F2F2')});s1.mergeCells(row,C0+1,row,C0+4);put(row,C0+1,v,c=>c.alignment={horizontal:'left',vertical:'middle'});for(let j=2;j<=4;j++)s1.getCell(row,C0+j).border=B;row++});
   row++;
@@ -728,6 +768,7 @@ async function exportXlsx(){
     const sh=wb.addWorksheet('1차→2차 변화');const p2=mk(sh);
     const dc=[['학번',x=>x.id,10],['반',x=>x.ban,6],['번호',x=>x.no,6],['1차',x=>x.s1,8],['2차',x=>x.s2,8],[I.scaled?'변화(환산)':'변화',x=>x.d,10],['1차 석차',x=>x.r1,9],['2차 석차',x=>x.r2,9],['석차 변화',x=>x.dr,9]];
     if(t.grade)dc.push(['1차 등급',x=>x.g1,9],['2차 등급',x=>x.g2,9]);
+    if(I.hasLv)dc.push(['1차 성취도',x=>x.a1,10],['2차 성취도',x=>x.a2,10]);
     sh.columns=dc.map(c=>({width:c[2]}));
     sh.addRow(dc.map(c=>c[0])).eachCell(headStyle);sh.views=[{state:'frozen',ySplit:1}];
     [...I.rows].sort((a,b)=>a.k-b.k).forEach(x=>{const r=sh.addRow(dc.map(c=>c[1](x)));
@@ -738,7 +779,7 @@ async function exportXlsx(){
     const ttl=s=>{const c=sh.getCell(rw,D0);c.value=s;c.font={bold:true,size:11};rw++};
     const nt=s=>{const c=sh.getCell(rw,D0);c.value=s;c.font={italic:true,size:9,color:{argb:'FF595959'}};rw++};
     ttl('요약');
-    [['두 시험 모두 응시',`${I.n}명`],['평균'+(I.scaled?' (100점 환산)':''),`${I.a1.toFixed(1)} → ${I.a2.toFixed(1)} (${fmtD(r2(I.a2-I.a1))})`],['점수 향상/유지/하락',`${I.up} / ${I.same} / ${I.down}명`],...(t.grade?[['등급 상승/유지/하락',`${I.gUp} / ${I.gSame} / ${I.gDown}명`]]:[]),['비교 제외',`1차만 ${I.only1}명, 2차만 ${I.only2}명`]]
+    [['두 시험 모두 응시',`${I.n}명`],['평균'+(I.scaled?' (100점 환산)':''),`${I.a1.toFixed(1)} → ${I.a2.toFixed(1)} (${fmtD(r2(I.a2-I.a1))})`],['점수 향상/유지/하락',`${I.up} / ${I.same} / ${I.down}명`],...(t.grade?[['등급 상승/유지/하락',`${I.gUp} / ${I.gSame} / ${I.gDown}명`]]:[]),...(I.hasLv?[['성취도 상승/유지/하락',`${I.lUp} / ${I.lSame} / ${I.lDown}명`]]:[]),['비교 제외',`1차만 ${I.only1}명, 2차만 ${I.only2}명`]]
       .forEach(([k,v])=>{p2(rw,D0,k,c=>{c.font={bold:true};c.fill=fill('F2F2F2')});sh.mergeCells(rw,D0+1,rw,D0+4);p2(rw,D0+1,v,c=>c.alignment={horizontal:'left',vertical:'middle'});for(let j=2;j<=4;j++)sh.getCell(rw,D0+j).border=B;rw++});
     rw++;ttl('반별 평균 변화'+(I.scaled?' (100점 환산)':''));
     ['반','인원','1차 평균','2차 평균','변화'].forEach((h,j)=>p2(rw,D0+j,h,headStyle));rw++;
@@ -811,7 +852,8 @@ for(const [d,i] of [['drop','file'],['drop2','file2']]){
 $('fBody').addEventListener('change',e=>{
   const sel=e.target.closest('select[data-role]');
   if(sel){const c=comp(sel.dataset.role),to=sel.value,other=comp(to);
-    if(other)other.role=c.role;c.role=to;
+    const from=c.role;if(other)other.role=from;c.role=to;
+    [S.lv[from],S.lv[to]]=[S.lv[to],S.lv[from]]; // 분할점수는 파일(시험)을 따라감
     if(S.target===to||S.target===sel.dataset.role)S.target=to;
     S.notice='';afterLoad([]);return}
 });
@@ -828,9 +870,11 @@ $('fBody').addEventListener('click',e=>{
 $('typeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.type=b.dataset.t;render()});
 $('targetSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.target=b.dataset.g;render()});
 $('ratioIn').addEventListener('input',e=>{const i=e.target.closest('input[data-r]');if(!i)return;S.ratio[i.dataset.r]=i.value.trim();if(S.target!=='sum'&&sortedComps().every(c=>S.ratio[c.role]!==''))S.target='sum';render()});
-$('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;
-  render();if(S.mode==='est'){const f=$('cutsIn').querySelector('input');if(f)f.focus()}});
-$('cutsIn').addEventListener('input',e=>{const i=e.target.closest('input[data-c]');if(!i)return;S.cuts[TYPES[S.type].levels.length][+i.dataset.c]=i.value.trim();render()});
+$('lvRows').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const role=b.closest('.lvrow').dataset.role;
+  S.lv[role].mode=b.dataset.m;render();
+  if(b.dataset.m==='est'){const f=$('lvRows').querySelector(`.lvrow[data-role="${role}"] input`);if(f)f.focus()}});
+$('lvRows').addEventListener('input',e=>{const i=e.target.closest('input[data-c]');if(!i)return;const role=i.closest('.lvrow').dataset.role;
+  S.lv[role].cuts[TYPES[S.type].levels.length][+i.dataset.c]=i.value.trim();render()});
 $('sortSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sort=b.dataset.s;
   [...$('sortSeg').children].forEach(x=>x.classList.toggle('on',x===b));renderStudents()});
 $('dSortSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.dsort=b.dataset.s;renderImpRows()});
