@@ -412,7 +412,6 @@ function validate(students,expect){
 function guessRole(meta,name,kind){
   const ex=meta.exam||'',nm=name.replace(/\.xlsx$/i,'');
   for(const s of [ex,nm]){
-    if(/수행/.test(s))return 'perf';
     const m=s.match(/([12])\s*(?:회|차)/);if(m)return m[1];
     if(/중간/.test(s))return '1';if(/기말/.test(s))return '2';
   }
@@ -637,8 +636,8 @@ function render(keepFiles){
   $('exTitle').textContent=S.target==='sum'?'합산 제외 (두 시험 중 하나라도 점수가 없는 학생)':'미응시 (등급·성취도 계산에서 제외)';
   $('exList').innerHTML=R.excluded.map(x=>`<span class="chip">${x.id} ${esc(x.why)}</span>`).join('');
   $('sNote').textContent=S.target==='sum'
-    ?'반영비율로 합산한 참고용 결과입니다. 시험별 환산점수는 소수 둘째 자리에서 반올림해 더했으며, 수행평가와 미응시 인정점은 반영하지 않았습니다.'
-    :'정기시험 한 번의 점수로 낸 참고용 결과입니다. 실제 학기 석차등급은 지필·수행 반영비율을 합산한 점수로 산출됩니다.';
+    ?'반영비율로 합산한 참고용 결과입니다. 시험별 환산점수는 소수 둘째 자리에서 반올림해 더했으며, 미응시 인정점은 반영하지 않았습니다.'
+    :'정기시험 한 번의 점수로 낸 참고용 결과입니다.';
   S.imp=improvement();
   renderImp();
 }
@@ -758,8 +757,8 @@ async function exportXlsx(){
     ['학번','사유'].forEach((h,j)=>put(row,C0+j,h,headStyle));row++;
     R.excluded.forEach(x=>{put(row,C0,x.id);put(row,C0+1,x.why);row++});row++;
   }
-  if(S.target==='sum'){note('반영비율로 합산한 참고용 결과입니다.');note('시험별 환산점수는 소수 둘째 자리에서 반올림해 더했으며, 수행평가와 미응시 인정점은 반영하지 않았습니다.')}
-  else{note('정기시험 한 번의 점수로 낸 참고용 결과입니다.');note('실제 학기 석차등급은 지필·수행 반영비율을 합산한 점수로 산출됩니다.')}
+  if(S.target==='sum'){note('반영비율로 합산한 참고용 결과입니다.');note('시험별 환산점수는 소수 둘째 자리에서 반올림해 더했으며, 미응시 인정점은 반영하지 않았습니다.')}
+  else note('정기시험 한 번의 점수로 낸 참고용 결과입니다.');
 
   // 1차 → 2차 변화
   const I=S.imp;
@@ -812,7 +811,6 @@ async function addBuffer(buf,name){
   if(!best)return `${name}: '반/번호' 또는 '학번' 머리글을 찾지 못했습니다. 나이스 '정기시험 교과목별 일람표' 파일인지 확인하세요.`;
   let role=guessRole(best.meta,name,best.kind);
   if(!role)role=ROLE_ORDER.find(r=>!comp(r))||'2';
-  if(role==='perf')return `${name}: 수행평가 파일은 받지 않습니다. 1차·2차 지필 일람표만 올려 주세요.`;
   const old=comp(role);
   if(old){S.comps=S.comps.filter(c=>c!==old);S.notice=`${ROLES[role]} 자리에 있던 '${old.file}'을(를) '${name}'(으)로 바꿨습니다. 구분이 틀렸다면 표에서 고쳐 주세요.`}
   const byKey=new Map();best.students.forEach(x=>byKey.set(keyOf(x.ban,x.no),x));best.excluded.forEach(x=>byKey.set(keyOf(x.ban,x.no),{...x,s:null}));
