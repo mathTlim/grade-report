@@ -2,7 +2,20 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kXbH0CWwLWeHtzfQ1DoLEkxWU4Jxxw8GjrS6fq5x1NM=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="나이스 정기시험 일람표 xlsx를 올리면 5등급·성취도·석차·반별 통계와 1차→2차 변화를 바로 보여 줍니다. 파일은 브라우저 안에서만 처리합니다.">
+<link rel="canonical" href="https://mathtlim.github.io/grade-report/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="정기시험 분석하기">
+<meta property="og:description" content="나이스 정기시험 일람표 xlsx를 올리면 5등급·성취도·석차·반별 통계와 1차→2차 변화를 바로 보여 줍니다. 파일은 브라우저 안에서만 처리합니다.">
+<meta property="og:url" content="https://mathtlim.github.io/grade-report/">
+<meta property="og:image" content="https://mathtlim.github.io/grade-report/cover.png">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="1000">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
 <title>정기시험 분석하기</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
@@ -339,7 +352,9 @@ const ROLE_ORDER=['1','2'];
 const newLv=()=>({mode:'fixed',cuts:{5:['','','',''],3:['','']}});
 const S={comps:[],grade:0,type:'g5',lv:{'1':newLv(),'2':newLv()},ratio:{'1':'','2':''},target:null,sort:'score',dsort:'delta',res:null,imp:null,notice:''};
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 지나치게 큰 시트 범위(조작된 파일)로 탭이 멈추지 않게 읽는 범위를 묶는다.
+const MAXR=3000,MAXC=300;const dims=ws=>[Math.min(ws.rowCount,MAXR),Math.min(ws.columnCount,MAXC)];
 const fmt=n=>Number.isInteger(n)?String(n):String(Math.round(n*100)/100);
 const fmtD=n=>{const r=Math.round(n*100)/100;return (r>0?'+':'')+fmt(r)};
 const r2=n=>Math.round(n*100)/100;
@@ -375,7 +390,7 @@ function asNum(v){
 const asInt=v=>{const n=asNum(v);return n!=null&&Number.isInteger(n)?n:null};
 
 function sheetMeta(ws){
-  const R=ws.rowCount,C=ws.columnCount;const meta={};const allText=[];
+  const [R,C]=dims(ws);const meta={};const allText=[];
   for(let r=1;r<=R;r++)for(let c=1;c<=C;c++){const {v,slave}=cellAt(ws,r,c);if(!slave&&typeof v==='string')allText.push(v)}
   const T=allText.join('\n');
   let m;
@@ -390,7 +405,7 @@ function sheetMeta(ws){
 
 // 나이스 일람표: 반/번호 격자
 function parseSheet(ws){
-  const R=ws.rowCount,C=ws.columnCount;
+  const [R,C]=dims(ws);
   const meta=sheetMeta(ws);
   const students=[],excluded=[],expect={};const seen=new Set();let headers=0;
   for(let r=1;r<=R;r++){
@@ -430,7 +445,7 @@ function parseSheet(ws){
 
 // 학번 목록형: 학번 열 + 점수 열
 function parseIdTable(ws){
-  const R=ws.rowCount,C=ws.columnCount;
+  const [R,C]=dims(ws);
   for(let r=1;r<=Math.min(R,40);r++)for(let c=1;c<=C;c++){
     const t=txt(cellAt(ws,r,c).v).replace(/\s+/g,'');
     if(t!=='학번')continue;
@@ -476,7 +491,7 @@ function validate(students,expect){
   return out;
 }
 
-function guessRole(meta,name,kind){
+function guessRole(meta,name){
   const ex=meta.exam||'',nm=name.replace(/\.xlsx$/i,'');
   for(const s of [ex,nm]){
     const m=s.match(/([12])\s*(?:회|차)/);if(m)return m[1];
@@ -951,7 +966,7 @@ async function addBuffer(buf,name){
   for(const ws of wb.worksheets){const p=parseSheet(ws);if(p.headers&&(!best||p.students.length+p.excluded.length>best.students.length+best.excluded.length))best=p}
   if(!best)for(const ws of wb.worksheets){const p=parseIdTable(ws);if(p&&(!best||p.students.length>best.students.length))best=p}
   if(!best)return `${name}: '반/번호' 또는 '학번' 머리글을 찾지 못했습니다. 나이스 '정기시험 교과목별 일람표' 파일인지 확인하세요.`;
-  let role=guessRole(best.meta,name,best.kind);
+  let role=guessRole(best.meta,name);
   if(!role)role=ROLE_ORDER.find(r=>!comp(r))||'2';
   const old=comp(role);
   if(old){S.comps=S.comps.filter(c=>c!==old);S.notice=`${ROLES[role]} 자리에 있던 '${old.file}'을(를) '${name}'(으)로 바꿨습니다. 구분이 틀렸다면 표에서 고쳐 주세요.`}
@@ -980,8 +995,8 @@ async function onFiles(files){
   }
   afterLoad(errs);
 }
-window.__loadBuffer=loadBuffer;
-window.__S=S;
+// 시험용 손잡이는 내 컴퓨터 미리보기(localhost)에서만 붙인다.
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){window.__loadBuffer=loadBuffer;window.__S=S}
 for(const [d,i] of [['drop','file'],['drop2','file2']]){
   const D=$(d),I=$(i);
   I.addEventListener('change',()=>{onFiles(I.files);I.value=''});

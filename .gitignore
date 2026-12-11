@@ -1,2 +1,13 @@
+# 학생 성적 파일은 절대 올리지 않음
 *.xlsx
 *.xls
+*.xlsm
+*.xltx
+*.csv
+*.cell
+*.hwp
+*.hwpx
+~$*
+# 로컬 점검 기록
+.dorms-check/
+dorms-check.config.json
