@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EncwTNqp+3yZvLc5mOLJayhGIEPMzeCImgPtz3SO+S8=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vppK2OLHHLKtGtGvidkmGqB0e/HqmDsHeA46IlxqCmY=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="나이스 정기시험·수행평가 일람표 xlsx를 올리면 5등급·성취도·석차·반별 통계, 1차→2차 변화, 학기말 최종 등급을 바로 보여 줍니다. 파일은 브라우저 안에서만 처리합니다.">
@@ -405,7 +405,7 @@ tfoot td{font-weight:600}
         <div class="opt" id="fLevelPanel">
           <span class="lab">성취도 기준</span>
           <div id="fCutBox"><div class="seg" id="fModeSeg"></div>
-            <div class="cuts" id="fCutIn" style="margin-top:12px"></div>
+            <div class="xscroll" id="fCutIn" style="margin-top:12px"></div>
             <div class="note" id="fCutNote"></div>
             <div id="fCutErr" class="alert bad hidden"></div></div>
         </div>
@@ -1188,7 +1188,7 @@ async function fAdd(buf,name){
   else{const g=guessRole(M,name);kind=g==='1'?'e1':g==='2'?'e2':(F.items.some(i=>i.kind==='e1')?'e2':'e1')}
   const byKey=new Map();best.students.forEach(x=>byKey.set(keyOf(x.ban,x.no),x));best.excluded.forEach(x=>byKey.set(keyOf(x.ban,x.no),{...x,s:null}));
   const it={id:++F.seq,kind,label:perf?(M.area||name.replace(/\.xlsx$/i,'')):KINDS[kind],file:name,meta:M,students:best.students,excluded:best.excluded,byKey,
-    checks:best.kind==='grid'?validate(best.students,best.expect):[],kind2:best.kind,max:M.max||100,ratio:''};
+    checks:best.kind==='grid'?validate(best.students,best.expect):[],kind2:best.kind,max:M.max||100,ratio:'',cuts:{5:['','','',''],3:['','']}};
   const dup=F.items.find(i=>kind==='perf'?(i.kind==='perf'&&i.label===it.label):i.kind===kind);
   if(dup){F.items=F.items.filter(i=>i!==dup);F.notice=`'${dup.file}'을(를) '${name}'(으)로 바꿨습니다 (${itemName(it)}). 구분이 틀렸다면 표에서 고쳐 주세요.`}
   F.items.push(it);
@@ -1226,17 +1226,21 @@ function fRatios(){
   if(!errs.length&&W>100+1e-9)errs.push(`반영비율 합계가 ${fmt(W)}%로 100%를 넘습니다.`);
   return {ok:!errs.length,errs,w,W};
 }
-function fCuts(W){
+// 고정분할: 합계 만점 대비 비율. 추정분할: 항목별 분할점수를 점수와 같은 방식(÷만점×반영비율)으로 환산해 더함
+function fCuts(W,act,rs){
   const t=TYPES[F.type];if(!t.levels)return {ok:true,cuts:[]};
   if(F.mode==='fixed')return {ok:true,cuts:t.fixed.map(p=>r2(W*p/100))};
-  const L=t.levels,n=L.length-1;
-  const c=F.cuts[L.length].map(v=>v===''?NaN:parseFloat(v));const errs=[];
-  if(c.some(isNaN))errs.push(`분할점수 ${n}칸을 모두 입력하세요.`);
-  else{
-    if(c.some(v=>v<0||v>W))errs.push(`분할점수는 0~${fmt(W)} 사이여야 합니다.`);
-    for(let i=0;i<n-1;i++)if(!(c[i]>c[i+1])){errs.push(L.slice(0,n).map((x,k)=>`${x}/${L[k+1]}`).join(' > ')+' 순서로 작아져야 합니다.');break}
+  const L=t.levels,n=L.length-1;const errs=[];const cuts=L.slice(1).map(()=>0);
+  for(const it of act){
+    const who=`'${itemName(it)}' `;
+    const c=it.cuts[L.length].map(v=>v===''?NaN:parseFloat(v));
+    if(c.some(isNaN)){errs.push(`${who}분할점수 ${n}칸을 모두 입력하세요.`);continue}
+    if(c.some(v=>v<0||v>it.max)){errs.push(`${who}분할점수는 0~${fmt(it.max)} 사이여야 합니다.`);continue}
+    let bad=false;for(let k=0;k<n-1;k++)if(!(c[k]>c[k+1])){errs.push(who+L.slice(0,n).map((x,q)=>`${x}/${L[q+1]}`).join(' > ')+' 순서로 작아져야 합니다.');bad=true;break}
+    if(bad)continue;
+    c.forEach((v,k)=>cuts[k]+=r2(v/it.max*rs.w[it.id]));
   }
-  return errs.length?{ok:false,errs}:{ok:true,cuts:c};
+  return errs.length?{ok:false,errs}:{ok:true,cuts:cuts.map(r2)};
 }
 function fCompute(){
   const t=TYPES[F.type];const rs=fRatios();
@@ -1258,7 +1262,7 @@ function fCompute(){
   const st=list.map(x=>{const k=keyOf(x.ban,x.no);return {...x,k,id:fsid(k)}});
   rankList(st);
   const N=st.length;const W=rs.W;
-  const cr=fCuts(W);
+  const cr=fCuts(W,act,rs);
   if(!t.levels)st.forEach(x=>x.a='P');
   else if(cr.ok)st.forEach(x=>{const v=F.rawLv?x.raw:x.s;const k=cr.cuts.findIndex(c=>v>=c-1e-9);x.a=t.levels[k<0?t.levels.length-1:k]});
   const grades=[1,2,3,4,5].map(gr=>{const a=st.filter(x=>x.g===gr);return {gr,n:a.length,lo:a.length?a[a.length-1].s:null,hi:a.length?a[0].s:null}});
@@ -1318,9 +1322,15 @@ function fRenderMethod(){
   if(t.levels){const L=t.levels;const sig=F.type+'|'+F.mode;
     if($('fCutBox').dataset.sig!==sig){$('fCutBox').dataset.sig=sig;
       $('fModeSeg').innerHTML=`<button data-m="fixed" class="${F.mode==='fixed'?'on':''}">고정분할</button><button data-m="est" class="${F.mode==='est'?'on':''}">추정분할</button>`;
-      $('fCutIn').innerHTML=F.mode==='fixed'?'':L.slice(0,-1).map((x,k)=>`<label>${x}/${L[k+1]} 분할점수<input data-c="${k}" type="number" step="any" inputmode="decimal" value="${esc(F.cuts[L.length][k])}"></label>`).join('')}
-    const W=fRatios().W;
-    $('fCutNote').textContent=F.mode==='fixed'?`합계 만점 ${fmt(W||100)}점 대비 `+L.map((x,k)=>k<L.length-1?`${t.fixed[k]}% 이상 ${x}`:`${t.fixed[k-1]}% 미만 ${x}`).join(', '):`합계 점수(만점 ${fmt(W||100)}점)와 비교하는 분할점수를 입력하세요. 같은 점수는 위 성취도로 처리합니다.`;
+      $('fCutIn').innerHTML='';$('fCutIn').dataset.ids=''}
+    const rs0=fRatios();const W=rs0.W;
+    // 추정분할: 항목마다 분할점수 입력 칸 (항목이 바뀔 때만 다시 그려 입력 중인 칸을 유지)
+    const ids=F.mode==='est'?F.items.filter(i=>!rs0.ok||rs0.w[i.id]>0).map(i=>i.id).join():'';
+    if($('fCutIn').dataset.ids!==ids){$('fCutIn').dataset.ids=ids;
+      $('fCutIn').innerHTML=F.mode==='est'?`<table class="files"><thead><tr><th style="text-align:left">항목</th><th>만점</th>${L.slice(0,-1).map((x,k)=>`<th>${x}/${L[k+1]}</th>`).join('')}</tr></thead><tbody>`+
+        F.items.filter(i=>!rs0.ok||rs0.w[i.id]>0).map(it=>`<tr><td class="fn">${esc(itemName(it))}</td><td>${fmt(it.max)}</td>${L.slice(0,-1).map((x,k)=>`<td><input type="number" step="any" inputmode="decimal" data-i="${it.id}" data-c="${k}" value="${esc(it.cuts[L.length][k])}"></td>`).join('')}</tr>`).join('')+`</tbody></table>`:''}
+    const R0=F.res;
+    $('fCutNote').textContent=F.mode==='fixed'?`합계 만점 ${fmt(W||100)}점 대비 `+L.map((x,k)=>k<L.length-1?`${t.fixed[k]}% 이상 ${x}`:`${t.fixed[k-1]}% 미만 ${x}`).join(', '):`항목마다 분할점수를 입력하세요. 합산 분할점수는 각 분할점수 ÷ 만점 × 반영비율을 더해 자동으로 계산합니다.`+(R0&&R0.cr&&R0.cr.ok?` → 합산 분할점수(만점 ${fmt(W)}점) `+L.slice(0,-1).map((x,k)=>`${x}/${L[k+1]} ${fmt(R0.cr.cuts[k])}`).join(' · '):'')+' · 같은 점수는 위 성취도로 처리합니다.';
   }
 }
 function fRender(){
@@ -1396,7 +1406,7 @@ async function fExport(){
   const note=t2=>{const c=s1.getCell(row,C0);c.value=t2;c.font={italic:true,size:9,color:{argb:'FF595959'}};row++};
   const title=t2=>{const c=s1.getCell(row,C0);c.value=t2;c.font={bold:true,size:11};row++};
   title('기본 정보');
-  const lvlDesc=!t.levels?'P (이수)':`${F.mode==='fixed'?`고정분할 (${t.fixed.join('/')}%)`:'추정분할'} → 분할점수 ${R.cr.cuts.map(fmt).join(' / ')} (${F.rawLv?'원점수':'합계'}와 비교)`;
+  const lvlDesc=!t.levels?'P (이수)':`${F.mode==='fixed'?`고정분할 (${t.fixed.join('/')}%)`:'추정분할 (항목별 분할점수 환산 합산)'} → 합산 분할점수 ${R.cr.cuts.map(fmt).join(' / ')} (${F.rawLv?'원점수':'합계'}와 비교)`;
   [['과목',subject],['학년',F.grade?`${F.grade}학년`:''],['과목 유형',t.name],['만점(반영비율 합계)',R.W],['응시자',`${R.N}명 (평균 ${R.stat.mean.toFixed(1)})`],['합산 제외',`${R.excluded.length}명`],['성취도 기준',lvlDesc]]
     .forEach(([k,v])=>{put(row,C0,k,c=>{c.font={bold:true};c.fill=fill('F2F2F2')});s1.mergeCells(row,C0+1,row,C0+4);put(row,C0+1,v,c=>c.alignment={horizontal:'left',vertical:'middle'});for(let j=2;j<=4;j++)s1.getCell(row,C0+j).border=B;row++});
   row++;title('반영 항목');
@@ -1445,9 +1455,9 @@ $('fiBody').addEventListener('click',e=>{const b=e.target.closest('button[data-f
   F.items=F.items.filter(i=>i.id!==+b.dataset.fdel);F.notice='';fAfterChange()});
 $('fGrade').addEventListener('input',e=>{F.grade=parseInt(e.target.value)||0;fRender();fRenderChecks()});
 $('fTypeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.type=b.dataset.t;fRender()});
-$('fModeSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;F.mode=b.dataset.m;$('fCutBox').dataset.sig='';fRender();
+$('fModeSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;F.mode=b.dataset.m;$('fCutBox').dataset.sig='';$('fCutIn').dataset.ids='';fRender();
   if(F.mode==='est'){const f=$('fCutIn').querySelector('input');if(f)f.focus()}});
-$('fCutIn').addEventListener('input',e=>{const i=e.target.closest('input[data-c]');if(!i)return;F.cuts[TYPES[F.type].levels.length][+i.dataset.c]=i.value.trim();fRender()});
+$('fCutIn').addEventListener('input',e=>{const i=e.target.closest('input[data-c]');if(!i)return;fItem(i.dataset.i).cuts[TYPES[F.type].levels.length][+i.dataset.c]=i.value.trim();fRender()});
 $('fRaw').addEventListener('change',e=>{F.rawLv=e.target.checked;fRender()});
 $('fZero').addEventListener('change',e=>{F.zero=e.target.checked;fRender()});
 $('fSortSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.sort=b.dataset.s;[...$('fSortSeg').children].forEach(x=>x.classList.toggle('on',x===b));fRenderStudents()});
