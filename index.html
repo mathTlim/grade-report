@@ -2,14 +2,14 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kXbH0CWwLWeHtzfQ1DoLEkxWU4Jxxw8GjrS6fq5x1NM=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EncwTNqp+3yZvLc5mOLJayhGIEPMzeCImgPtz3SO+S8=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="나이스 정기시험 일람표 xlsx를 올리면 5등급·성취도·석차·반별 통계와 1차→2차 변화를 바로 보여 줍니다. 파일은 브라우저 안에서만 처리합니다.">
+<meta name="description" content="나이스 정기시험·수행평가 일람표 xlsx를 올리면 5등급·성취도·석차·반별 통계, 1차→2차 변화, 학기말 최종 등급을 바로 보여 줍니다. 파일은 브라우저 안에서만 처리합니다.">
 <link rel="canonical" href="https://mathtlim.github.io/grade-report/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="정기시험 분석하기">
-<meta property="og:description" content="나이스 정기시험 일람표 xlsx를 올리면 5등급·성취도·석차·반별 통계와 1차→2차 변화를 바로 보여 줍니다. 파일은 브라우저 안에서만 처리합니다.">
+<meta property="og:description" content="나이스 정기시험·수행평가 일람표 xlsx를 올리면 5등급·성취도·석차·반별 통계, 1차→2차 변화, 학기말 최종 등급을 바로 보여 줍니다. 파일은 브라우저 안에서만 처리합니다.">
 <meta property="og:url" content="https://mathtlim.github.io/grade-report/">
 <meta property="og:image" content="https://mathtlim.github.io/grade-report/cover.png">
 <meta property="og:image:width" content="1600">
@@ -105,6 +105,16 @@ header h1{font-size:36px;font-weight:500;margin:0 0 8px;letter-spacing:-.8px}
 .cuts input{width:104px;background:var(--panel);border:1px solid var(--line-strong);border-radius:12px;padding:8px 10px;font-size:15px;font-weight:500;color:var(--ink)}
 .cuts input:focus,.meta input:focus,.files input:focus,.files select:focus{outline:2px solid var(--ink);outline-offset:1px}
 .cuts input.err{border-color:var(--bad)}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;padding-top:6px;cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--ink)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+@media (max-width:760px){.modes{grid-template-columns:1fr}}
+.mode{display:block;text-align:left;width:100%;background:var(--cream);border:1px solid transparent;border-radius:16px;padding:28px 28px 26px;transition:border-color .15s}
+.mode:hover,.mode:focus-visible{border-color:var(--ink);outline:none}
+.mode b{display:block;font-size:20px;font-weight:500;margin-bottom:6px;letter-spacing:-.3px}
+.mode span{display:block;font-size:14px;color:var(--muted)}
+.mode em{display:inline-block;margin-top:14px;font-style:normal;font-size:13px;font-weight:500}
+.nav{margin-top:16px}
 .cuts .sum{align-self:flex-end;font-size:14px;color:var(--muted);padding-bottom:9px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:7px 10px;text-align:center;border-bottom:1px solid var(--line);font-size:14px}
@@ -193,7 +203,17 @@ tfoot td{font-weight:600}
     <p class="kicker">성적 처리 기다리기 힘든 선생님을 위한</p>
     <h1>정기시험 분석하기</h1>
     <div class="lock">파일은 이 브라우저 안에서만 처리되며 어디로도 전송되지 않습니다</div>
+    <div class="seg nav hidden" id="modeNav"><button data-go="">처음으로</button><button data-v="exam" data-go="exam">지필평가 분석</button><button data-v="final" data-go="final">학기말 최종 등급 산출</button></div>
   </header>
+
+  <div id="home">
+    <div class="modes">
+      <button class="mode" data-go="exam"><b>지필평가 분석</b><span>정기시험 일람표 한 번(또는 1차·2차)을 올려 5등급·성취도·석차·반별 통계와 1차→2차 변화를 봅니다.</span><em>시작하기 →</em></button>
+      <button class="mode" data-go="final"><b>학기말 최종 등급 산출</b><span>지필 일람표와 수행평가 영역별 일람표를 모두 올리고 반영비율을 정해 학기말 합계·석차·등급·성취도를 냅니다. 수행평가 영역은 몇 개든 한꺼번에 올릴 수 있습니다.</span><em>시작하기 →</em></button>
+    </div>
+  </div>
+
+  <div id="examView" class="hidden">
 
   <label id="drop" class="drop">
     <input id="file" type="file" accept=".xlsx" multiple hidden>
@@ -338,6 +358,106 @@ tfoot td{font-weight:600}
       <div class="note" id="impNote"></div>
     </section>
   </div>
+  </div>
+
+  <div id="finalView" class="hidden">
+    <label id="fdrop" class="drop">
+      <input id="ffile" type="file" accept=".xlsx" multiple hidden>
+      <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
+      <span><strong>지필·수행평가 일람표(.xlsx)를 모두 끌어다 놓거나 클릭해서 선택하세요</strong>
+      <span class="muted">정기시험 교과목별일람표 1차·2차와 수행평가 교과목별일람표(영역마다 1개)를 한꺼번에 여러 개 올려도 됩니다</span></span>
+    </label>
+    <div id="fErr" class="alert bad hidden" style="white-space:pre-line"></div>
+    <div id="fIntro" class="steps">
+      <div class="st"><span class="n">1</span><b class="t">일람표 올리기</b><span class="muted">나이스 <b>[정기시험조회]</b>와 <b>[수행평가조회] - [교과목별일람표조회-전체학급]</b>에서 학년도·학기·학년·과목(·영역)을 고르고 엑셀로 내려받아 올리세요. 수행평가는 영역별로 1개씩 받습니다.</span></div>
+      <div class="st"><span class="n">2</span><b class="t">반영비율 정하기</b><span class="muted">항목마다 만점을 확인하고 반영비율(%)을 넣습니다. 합계가 학기말 만점이 되고, 성취도 분할점수도 정합니다.</span></div>
+      <div class="st"><span class="n">3</span><b class="t">엑셀로 내려받기</b><span class="muted">항목별 점수, 합계, 원점수, 석차, 5등급, 성취도를 학번순·점수순 시트로 받습니다.</span></div>
+    </div>
+
+    <div id="fMain" class="hidden">
+      <section class="panel">
+        <h2>반영 항목</h2>
+        <div class="meta">
+          <div><span>과목</span><b id="fSub">-</b></div>
+          <div><span>학년</span><b><input id="fGrade" type="number" min="1" max="3"></b></div>
+        </div>
+        <div class="xscroll"><table class="files"><thead><tr><th>구분</th><th style="text-align:left">파일 · 영역</th><th>만점</th><th>응시</th><th>미응시</th><th>평균</th><th>반영비율(%)</th><th></th></tr></thead><tbody id="fiBody"></tbody></table></div>
+        <div id="fRatioSum" class="note"></div>
+        <div id="fRatioErr" class="alert bad hidden"></div>
+        <div id="fCheck"></div>
+        <label id="fdrop2" class="drop compact">
+          <input id="ffile2" type="file" accept=".xlsx" multiple hidden>
+          <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span><span><strong>파일 추가</strong> <span class="muted">지필·수행평가 파일을 여러 개 끌어다 놓거나 클릭</span></span>
+        </label>
+      </section>
+
+      <section class="panel">
+        <h2>산출 방법</h2>
+        <div class="opt">
+          <span class="lab">과목 유형</span>
+          <div><div class="seg" id="fTypeSeg">
+            <button data-t="g5" class="on">5등급 + A~E<small>공통·일반·진로선택</small></button>
+            <button data-t="ae">A~E만<small>사회·과학 융합선택</small></button>
+            <button data-t="abc">A·B·C<small>체육·예술</small></button>
+            <button data-t="p">P<small>교양</small></button>
+          </div><div class="note" id="fTypeNote"></div></div>
+        </div>
+        <div class="opt" id="fLevelPanel">
+          <span class="lab">성취도 기준</span>
+          <div id="fCutBox"><div class="seg" id="fModeSeg"></div>
+            <div class="cuts" id="fCutIn" style="margin-top:12px"></div>
+            <div class="note" id="fCutNote"></div>
+            <div id="fCutErr" class="alert bad hidden"></div></div>
+        </div>
+        <div class="opt" id="fRawRow">
+          <span class="lab">성취도 기준 점수</span>
+          <div><label class="chk"><input type="checkbox" id="fRaw" checked> 원점수(합계를 소수 첫째 자리에서 반올림한 정수)로 성취도 정하기</label>
+          <div class="note">끄면 소수까지의 합계로 정합니다. 석차와 석차등급은 어느 쪽이든 합계로 정합니다.</div></div>
+        </div>
+        <div class="opt">
+          <span class="lab">점수가 없는 학생</span>
+          <div><label class="chk"><input type="checkbox" id="fZero"> 결시·미입력 항목은 0점으로 두고 합산에 포함</label>
+          <div class="note">끄면 반영 항목 중 하나라도 점수가 없는 학생은 합산에서 빼고 따로 보여 줍니다.</div></div>
+        </div>
+      </section>
+
+      <div id="fResult" class="hidden">
+        <div class="grid cols2" id="fSumGrid">
+          <section class="panel" id="fGPanel">
+            <h2>석차등급 (5등급)</h2>
+            <table><thead><tr><th>등급</th><th>누적비율</th><th>인원</th><th>최저점</th><th>최고점</th></tr></thead><tbody id="fGBody"></tbody><tfoot id="fGFoot"></tfoot></table>
+            <div class="note">동점자는 중간석차 기준으로 등급을 정합니다</div>
+          </section>
+          <section class="panel">
+            <h2>성취도</h2>
+            <table><thead><tr><th>성취도</th><th>구간</th><th>인원</th><th>비율</th></tr></thead><tbody id="fABody"></tbody><tfoot id="fAFoot"></tfoot></table>
+            <div class="note" id="fANote"></div>
+          </section>
+        </div>
+        <section class="panel">
+          <h2>합계 점수 분포</h2>
+          <div class="kpi" id="fKpi" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"></div>
+          <h3>반별 통계</h3>
+          <div class="xscroll"><table><thead><tr><th>반</th><th>응시</th><th>평균</th><th>표준편차</th><th>중앙값</th><th>최고</th><th>최저</th></tr></thead><tbody id="fCls"></tbody></table></div>
+        </section>
+        <section class="panel">
+          <div class="bar">
+            <h2 style="margin:0">학생별 결과</h2>
+            <div class="seg" id="fSortSeg"><button data-s="score" class="on">점수순</button><button data-s="id">학번순</button></div>
+            <div class="spacer"></div>
+            <button id="fDl" class="btn primary">엑셀로 내려받기</button>
+          </div>
+          <div class="scroll"><table><thead id="fHead"></thead><tbody id="fSBody"></tbody></table></div>
+          <div id="fExBox" class="hidden" style="margin-top:12px">
+            <div class="muted" style="margin-bottom:6px">합산 제외 (반영 항목 중 하나라도 점수가 없는 학생)</div>
+            <div class="chips" id="fExList"></div>
+          </div>
+          <div class="note" id="fSNote"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <footer class="credit">만든 사람 · 안곡고 임티처</footer>
 </div>
 
@@ -402,6 +522,7 @@ function sheetMeta(ws){
   if((m=T.match(/(?<!\d)([1-3])\s*학년(?!도)/)))meta.grade=+m[1];
   if((m=T.match(/교과목\s*:\s*(.+?)(?:\s{2,}|\s*만점|\n|$)/)))meta.subject=m[1].trim();
   if((m=T.match(/만점\s*:\s*([\d.]+)/)))meta.max=parseFloat(m[1]);
+  if((m=T.match(/영\s*역\s*:\s*(.+?)(?:\s{2,}|\s*영역\s*만점|\n|$)/)))meta.area=m[1].trim();
   if((m=T.match(/고사\s*:\s*(.+?)(?:\s{2,}|\s*교과목|\n|$)/)))meta.exam=m[1].trim();
   if((m=T.match(/(\d{4})\s*학년도\s*(\d)\s*학기/))){meta.year=+m[1];meta.term=+m[2]}
   meta.text=T;
@@ -964,13 +1085,7 @@ async function exportXlsx(){
 /* ---------- 파일 불러오기 ---------- */
 function showErr(msg){const e=$('loadErr');e.textContent=msg;e.classList.toggle('hidden',!msg)}
 async function addBuffer(buf,name){
-  let wb;
-  try{wb=new ExcelJS.Workbook();await wb.xlsx.load(buf)}
-  catch(e){return `${name}: 파일을 열지 못했습니다. 엑셀에서 .xlsx 형식으로 다시 저장한 뒤 올려 주세요.`}
-  let best=null;
-  for(const ws of wb.worksheets){const p=parseSheet(ws);if(p.headers&&(!best||p.students.length+p.excluded.length>best.students.length+best.excluded.length))best=p}
-  if(!best)for(const ws of wb.worksheets){const p=parseIdTable(ws);if(p&&(!best||p.students.length>best.students.length))best=p}
-  if(!best)return `${name}: '반/번호' 또는 '학번' 머리글을 찾지 못했습니다. 나이스 '정기시험 교과목별 일람표' 파일인지 확인하세요.`;
+  const rb=await readBook(buf,name);if(rb.err)return rb.err;const best=rb.best;
   let role=guessRole(best.meta,name);
   if(!role)role=ROLE_ORDER.find(r=>!comp(r))||'2';
   const old=comp(role);
@@ -1044,6 +1159,314 @@ $('bx').addEventListener('mouseleave',hideBxTip);$('bx').addEventListener('focus
 $('dSortSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.dsort=b.dataset.s;renderImpRows()});
 $('mGrade').addEventListener('input',e=>{S.grade=parseInt(e.target.value)||0;render()});
 $('dl').addEventListener('click',()=>exportXlsx().catch(e=>alert('내보내기 실패: '+e.message)));
+
+/* ================= 학기말 최종 등급 산출 ================= */
+const KINDS={e1:'1차 지필',e2:'2차 지필',perf:'수행평가'};
+const KSHORT={e1:'1차',e2:'2차'};
+const KORDER={e1:0,e2:1,perf:2};
+const F={items:[],type:'g5',mode:'fixed',cuts:{5:['','','',''],3:['','']},rawLv:true,zero:false,sort:'score',grade:0,res:null,notice:'',seq:0};
+const fsid=k=>(F.grade||0)*10000+k;
+const itemName=it=>it.kind==='perf'?it.label:KINDS[it.kind];
+const itemShort=it=>it.kind==='perf'?(it.label.length>10?it.label.slice(0,10)+'…':it.label):KSHORT[it.kind];
+
+async function readBook(buf,name){
+  let wb;
+  try{wb=new ExcelJS.Workbook();await wb.xlsx.load(buf)}
+  catch(e){return {err:`${name}: 파일을 열지 못했습니다. 엑셀에서 .xlsx 형식으로 다시 저장한 뒤 올려 주세요.`}}
+  let best=null;
+  for(const ws of wb.worksheets){const p=parseSheet(ws);if(p.headers&&(!best||p.students.length+p.excluded.length>best.students.length+best.excluded.length))best=p}
+  if(!best)for(const ws of wb.worksheets){const p=parseIdTable(ws);if(p&&(!best||p.students.length>best.students.length))best=p}
+  if(!best)return {err:`${name}: '반/번호' 또는 '학번' 머리글을 찾지 못했습니다. 나이스 교과목별 일람표(정기시험·수행평가) 파일인지 확인하세요.`};
+  return {best};
+}
+async function fAdd(buf,name){
+  const r=await readBook(buf,name);if(r.err)return r.err;
+  const best=r.best,M=best.meta;
+  const perf=/수행평가/.test(M.text)||/영역\s*만점/.test(M.text)||/수행/.test(name);
+  let kind;
+  if(perf)kind='perf';
+  else{const g=guessRole(M,name);kind=g==='1'?'e1':g==='2'?'e2':(F.items.some(i=>i.kind==='e1')?'e2':'e1')}
+  const byKey=new Map();best.students.forEach(x=>byKey.set(keyOf(x.ban,x.no),x));best.excluded.forEach(x=>byKey.set(keyOf(x.ban,x.no),{...x,s:null}));
+  const it={id:++F.seq,kind,label:perf?(M.area||name.replace(/\.xlsx$/i,'')):KINDS[kind],file:name,meta:M,students:best.students,excluded:best.excluded,byKey,
+    checks:best.kind==='grid'?validate(best.students,best.expect):[],kind2:best.kind,max:M.max||100,ratio:''};
+  const dup=F.items.find(i=>kind==='perf'?(i.kind==='perf'&&i.label===it.label):i.kind===kind);
+  if(dup){F.items=F.items.filter(i=>i!==dup);F.notice=`'${dup.file}'을(를) '${name}'(으)로 바꿨습니다 (${itemName(it)}). 구분이 틀렸다면 표에서 고쳐 주세요.`}
+  F.items.push(it);
+  F.items.sort((a,b)=>KORDER[a.kind]-KORDER[b.kind]||a.id-b.id);
+  if(!F.grade&&M.grade)F.grade=M.grade;
+  if(F.items.length===1&&/체육|운동|스포츠|음악|미술|연극|영화|예술|무용|공예|디자인|사진/.test(M.subject||''))F.type='abc';
+  return '';
+}
+function fShowErr(msg){const e=$('fErr');e.textContent=msg;e.classList.toggle('hidden',!msg)}
+async function fOnFiles(files){
+  files=[...files];if(!files.length)return;F.notice='';const errs=[];
+  for(const f of files){
+    if(/\.xls$/i.test(f.name)){errs.push(`${f.name}: .xls 형식은 읽을 수 없습니다. 엑셀에서 열어 .xlsx로 다시 저장한 뒤 올려 주세요.`);continue}
+    errs.push(await fAdd(await f.arrayBuffer(),f.name));
+  }
+  fShowErr(errs.filter(Boolean).join('\n'));
+  fAfterChange();
+}
+function fAfterChange(){
+  if(!F.items.length){F.grade=0;$('fMain').classList.add('hidden');$('fdrop').classList.remove('hidden');$('fIntro').classList.remove('hidden');return}
+  $('fGrade').value=F.grade||'';
+  $('fdrop').classList.add('hidden');$('fIntro').classList.add('hidden');$('fMain').classList.remove('hidden');
+  fRenderItems();fRender();
+}
+
+/* ---------- 계산 ---------- */
+function fRatios(){
+  const w={};const errs=[];let W=0;
+  for(const it of F.items){const v=it.ratio;const n=v===''?NaN:parseFloat(v);
+    if(isNaN(n)){errs.push(`'${itemName(it)}' 반영비율을 입력하세요.`);continue}
+    if(n<0||n>100){errs.push(`'${itemName(it)}' 반영비율은 0~100 사이여야 합니다.`);continue}
+    w[it.id]=n;W+=n}
+  W=r2(W);
+  if(!errs.length&&W<=0)errs.push('반영비율 합계가 0입니다.');
+  if(!errs.length&&W>100+1e-9)errs.push(`반영비율 합계가 ${fmt(W)}%로 100%를 넘습니다.`);
+  return {ok:!errs.length,errs,w,W};
+}
+function fCuts(W){
+  const t=TYPES[F.type];if(!t.levels)return {ok:true,cuts:[]};
+  if(F.mode==='fixed')return {ok:true,cuts:t.fixed.map(p=>r2(W*p/100))};
+  const L=t.levels,n=L.length-1;
+  const c=F.cuts[L.length].map(v=>v===''?NaN:parseFloat(v));const errs=[];
+  if(c.some(isNaN))errs.push(`분할점수 ${n}칸을 모두 입력하세요.`);
+  else{
+    if(c.some(v=>v<0||v>W))errs.push(`분할점수는 0~${fmt(W)} 사이여야 합니다.`);
+    for(let i=0;i<n-1;i++)if(!(c[i]>c[i+1])){errs.push(L.slice(0,n).map((x,k)=>`${x}/${L[k+1]}`).join(' > ')+' 순서로 작아져야 합니다.');break}
+  }
+  return errs.length?{ok:false,errs}:{ok:true,cuts:c};
+}
+function fCompute(){
+  const t=TYPES[F.type];const rs=fRatios();
+  if(!rs.ok)return {err:rs.errs,rs,N:0,st:[],excluded:[],cr:{ok:false,errs:[]},act:[]};
+  const act=F.items.filter(i=>rs.w[i.id]>0);
+  const keys=new Map();
+  for(const it of act){for(const x of it.students)keys.set(keyOf(x.ban,x.no),[x.ban,x.no]);for(const x of it.excluded)keys.set(keyOf(x.ban,x.no),[x.ban,x.no])}
+  const list=[],excl=[];
+  for(const [k,[ban,no]] of keys){
+    const parts={},miss=[];let s=0,present=0;
+    for(const it of act){const st=it.byKey.get(k);
+      if(st&&st.s!=null){parts[it.id]=st.s;s+=r2(st.s/it.max*rs.w[it.id]);present++}
+      else if(F.zero)parts[it.id]=0;
+      else miss.push(`${itemShort(it)} ${st?st.why:'없음'}`)}
+    if(miss.length)excl.push({ban,no,why:miss.join(', ')});
+    else if(!present)excl.push({ban,no,why:'점수 없음'});
+    else{s=r2(s);list.push({ban,no,s,raw:Math.round(s+1e-9),parts})}
+  }
+  const st=list.map(x=>{const k=keyOf(x.ban,x.no);return {...x,k,id:fsid(k)}});
+  rankList(st);
+  const N=st.length;const W=rs.W;
+  const cr=fCuts(W);
+  if(!t.levels)st.forEach(x=>x.a='P');
+  else if(cr.ok)st.forEach(x=>{const v=F.rawLv?x.raw:x.s;const k=cr.cuts.findIndex(c=>v>=c-1e-9);x.a=t.levels[k<0?t.levels.length-1:k]});
+  const grades=[1,2,3,4,5].map(gr=>{const a=st.filter(x=>x.g===gr);return {gr,n:a.length,lo:a.length?a[a.length-1].s:null,hi:a.length?a[0].s:null}});
+  let levels=null;
+  if(!t.levels)levels=[{L:'P',n:N,range:'응시자 전원'}];
+  else if(cr.ok){const last=t.levels.length-1;
+    levels=t.levels.map((L,k)=>{const n=st.filter(x=>x.a===L).length;
+      const range=k<last?`${fmt(cr.cuts[k])} 이상`+(k>0?` ~ ${fmt(cr.cuts[k-1])} 미만`:''):`${fmt(cr.cuts[last-1])} 미만`;
+      return {L,n,range}})}
+  const stat=statsOf(st.map(x=>x.s));
+  const clsStats=[...new Set(st.map(x=>x.ban))].sort((a,b)=>a-b).map(ban=>({ban,...statsOf(st.filter(x=>x.ban===ban).map(x=>x.s))}));
+  const excluded=excl.map(x=>{const k=keyOf(x.ban,x.no);return {...x,k,id:fsid(k)}}).sort((a,b)=>a.k-b.k);
+  return {st,N,grades,levels,cr,stat,clsStats,W,rs,act,excluded};
+}
+
+/* ---------- 화면 ---------- */
+function fRenderItems(){
+  $('fiBody').innerHTML=F.items.map(it=>{const n=it.students.length;const avg=n?it.students.reduce((p,x)=>p+x.s,0)/n:0;
+    return `<tr><td><select data-fk="${it.id}">${Object.keys(KINDS).map(k=>`<option value="${k}"${k===it.kind?' selected':''}>${KINDS[k]}</option>`).join('')}</select></td>
+    <td class="fn">${esc(it.kind==='perf'?it.label:it.file)}<br><span class="muted">${esc(it.kind==='perf'?it.file:[it.meta.year&&`${it.meta.year}학년도`,it.meta.term&&`${it.meta.term}학기`,it.meta.exam].filter(Boolean).join(' '))}${it.meta.cols?` · 사용한 열: ${esc(it.meta.cols.join(' + '))}`:''}</span></td>
+    <td><input type="number" min="0.01" step="any" data-fmax="${it.id}" value="${it.max}"></td><td>${n}</td><td>${it.excluded.length}</td><td>${avg.toFixed(1)}</td>
+    <td><input type="number" min="0" max="100" step="any" inputmode="decimal" data-fr="${it.id}" value="${esc(it.ratio)}"></td>
+    <td><button class="btn sm" data-fdel="${it.id}">빼기</button></td></tr>`}).join('');
+  fRenderChecks();
+}
+function fRenderChecks(){
+  let h='';
+  if(F.notice)h+=`<div class="alert warn">${esc(F.notice)}</div>`;
+  for(const it of F.items){
+    const bad=it.checks.filter(x=>x.lvl==='bad'),warn=it.checks.filter(x=>x.lvl==='warn');const who=esc(itemName(it));
+    if(!it.students.length)h+=`<div class="alert bad">${who}: 점수를 하나도 읽지 못했습니다. 나이스 일람표 파일인지 확인하세요.</div>`;
+    else if(bad.length)h+=`<div class="alert bad">${who}: 원본 요약과 맞지 않는 곳이 있습니다. 결과를 쓰기 전에 원본을 확인하세요.<ul>${bad.map(x=>`<li>${esc(x.msg)}</li>`).join('')}</ul></div>`;
+    else if(it.kind2==='id')h+=`<div class="alert warn">${who}: 학번 목록 형식으로 읽었습니다. 원본과 대조할 수 없으니 응시 인원과 평균을 확인하세요.</div>`;
+    else if(warn.length)h+=`<div class="alert warn">${who}: ${warn.map(x=>esc(x.msg)).join('<br>')}</div>`;
+  }
+  const okN=F.items.filter(it=>it.students.length&&!it.checks.some(x=>x.lvl==='bad')&&it.kind2==='grid'&&!it.checks.some(x=>x.lvl==='warn')).length;
+  if(okN)h+=`<div class="alert ok">${okN}개 파일은 원본의 반별 응시생수·평균과 모두 일치합니다.</div>`;
+  const subs=[...new Set(F.items.map(i=>i.meta.subject).filter(Boolean))];
+  if(subs.length>1)h+=`<div class="alert bad">파일마다 과목이 다릅니다 (${esc(subs.join(', '))}). 같은 과목 파일끼리만 합산하세요.</div>`;
+  const gs=[...new Set(F.items.map(i=>i.meta.grade).filter(Boolean))];
+  if(gs.length>1)h+=`<div class="alert bad">파일마다 학년이 다릅니다 (${gs.join(', ')}학년).</div>`;
+  if(!F.grade)h+=`<div class="alert warn">파일에서 학년을 찾지 못했습니다. 위 학년 칸을 입력해야 학번이 바르게 만들어집니다.</div>`;
+  const bansOf=it=>new Set(it.students.concat(it.excluded).map(x=>x.ban));
+  const all=new Set();F.items.forEach(it=>bansOf(it).forEach(b=>all.add(b)));
+  for(const it of F.items){const b=bansOf(it);const miss=[...all].filter(x=>!b.has(x)).sort((a,c)=>a-c);
+    if(miss.length)h+=`<div class="alert warn">'${esc(itemName(it))}'에 ${miss.join(', ')}반이 없습니다. 나이스에서 '전체학급'으로 받았는지 확인하세요.</div>`}
+  $('fCheck').innerHTML=h;
+  $('fSub').textContent=subs.join(', ')||'-';
+}
+function fRenderMethod(){
+  const t=TYPES[F.type];
+  [...$('fTypeSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.t===F.type));
+  $('fTypeNote').textContent=t.note;
+  $('fLevelPanel').classList.toggle('hidden',!t.levels);
+  $('fRawRow').classList.toggle('hidden',!t.levels);
+  $('fRaw').checked=F.rawLv;$('fZero').checked=F.zero;
+  if(t.levels){const L=t.levels;const sig=F.type+'|'+F.mode;
+    if($('fCutBox').dataset.sig!==sig){$('fCutBox').dataset.sig=sig;
+      $('fModeSeg').innerHTML=`<button data-m="fixed" class="${F.mode==='fixed'?'on':''}">고정분할</button><button data-m="est" class="${F.mode==='est'?'on':''}">추정분할</button>`;
+      $('fCutIn').innerHTML=F.mode==='fixed'?'':L.slice(0,-1).map((x,k)=>`<label>${x}/${L[k+1]} 분할점수<input data-c="${k}" type="number" step="any" inputmode="decimal" value="${esc(F.cuts[L.length][k])}"></label>`).join('')}
+    const W=fRatios().W;
+    $('fCutNote').textContent=F.mode==='fixed'?`합계 만점 ${fmt(W||100)}점 대비 `+L.map((x,k)=>k<L.length-1?`${t.fixed[k]}% 이상 ${x}`:`${t.fixed[k-1]}% 미만 ${x}`).join(', '):`합계 점수(만점 ${fmt(W||100)}점)와 비교하는 분할점수를 입력하세요. 같은 점수는 위 성취도로 처리합니다.`;
+  }
+}
+function fRender(){
+  const t=TYPES[F.type];const R=F.res=fCompute();
+  const rs=fRatios();
+  $('fRatioSum').textContent=rs.ok?`반영비율 합계 ${fmt(rs.W)}%`+(rs.W<100?` (100%가 아니면 만점 ${fmt(rs.W)}점 기준)`:''):'';
+  const re=$('fRatioErr');
+  if(R.err){re.innerHTML=R.err.map(esc).join('<br>');re.classList.remove('hidden')}else re.classList.add('hidden');
+  fRenderMethod();
+  const ce=$('fCutErr');
+  if(!R.err&&!R.cr.ok&&R.cr.errs.length){ce.innerHTML=R.cr.errs.map(esc).join('<br>');ce.classList.remove('hidden')}else ce.classList.add('hidden');
+  const hasR=!R.err&&R.N>0;
+  $('fResult').classList.toggle('hidden',!hasR);
+  $('fDl').disabled=!hasR||!R.cr.ok;
+  if(!hasR)return;
+  $('fGPanel').classList.toggle('hidden',!t.grade);
+  $('fSumGrid').classList.toggle('cols2',t.grade);
+  $('fGBody').innerHTML=R.grades.map(x=>`<tr class="t-g${x.gr}"><td>${x.gr}등급</td><td>${Math.round(CUM[x.gr-1]*100)}%</td><td>${x.n}</td><td>${x.lo==null?'-':fmt(x.lo)}</td><td>${x.hi==null?'-':fmt(x.hi)}</td></tr>`).join('');
+  $('fGFoot').innerHTML=`<tr><td>합계</td><td></td><td>${R.N}</td><td></td><td></td></tr>`;
+  if(R.levels){
+    $('fABody').innerHTML=R.levels.map(x=>`<tr><td><b>${x.L}</b></td><td>${x.range}</td><td>${x.n}</td><td>${(x.n/R.N*100).toFixed(1)}%</td></tr>`).join('');
+    $('fAFoot').innerHTML=`<tr><td>합계</td><td></td><td>${R.N}</td><td>100.0%</td></tr>`;
+    $('fANote').textContent=`합계 만점 ${fmt(R.W)}점 · 응시자 ${R.N}명 기준`+(t.levels?(F.rawLv?' · 성취도는 원점수(합계를 반올림한 정수)로 정함':' · 성취도는 소수까지의 합계로 정함'):'');
+  }else{$('fABody').innerHTML=`<tr><td colspan="4" class="muted">분할점수를 입력하면 표시됩니다</td></tr>`;$('fAFoot').innerHTML='';$('fANote').textContent=''}
+  const s=R.stat;
+  $('fKpi').innerHTML=[['평균',s.mean.toFixed(1)],['표준편차',s.sd.toFixed(1)],['중앙값',fmt(r2(s.med))],['최고점',fmt(s.max)],['최저점',fmt(s.min)]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+  $('fCls').innerHTML=R.clsStats.map(x=>`<tr><td>${x.ban}반</td><td>${x.n}</td><td>${x.mean.toFixed(1)}</td><td>${x.sd.toFixed(1)}</td><td>${fmt(r2(x.med))}</td><td>${fmt(x.max)}</td><td>${fmt(x.min)}</td></tr>`).join('')+
+    `<tr style="font-weight:600"><td>전체</td><td>${s.n}</td><td>${s.mean.toFixed(1)}</td><td>${s.sd.toFixed(1)}</td><td>${fmt(r2(s.med))}</td><td>${fmt(s.max)}</td><td>${fmt(s.min)}</td></tr>`;
+  fRenderStudents();
+  $('fExBox').classList.toggle('hidden',!R.excluded.length);
+  $('fExList').innerHTML=R.excluded.map(x=>`<span class="chip">${x.id} ${esc(x.why)}</span>`).join('');
+  $('fSNote').textContent='항목별 환산점수(점수÷만점×반영비율)는 소수 셋째 자리에서 반올림해 더했습니다. 석차·등급은 합계로, 성취도는 '+(F.rawLv?'원점수':'합계')+'로 정했습니다. 미응시 인정점은 반영하지 않았습니다.';
+}
+function fCols(R){
+  const t=TYPES[F.type];
+  const cols=[['학번',x=>x.id]];
+  R.act.forEach(it=>cols.push([itemShort(it),x=>fmt(x.parts[it.id]),itemName(it)]));
+  cols.push([`합계(${fmt(R.W)})`,x=>fmt(x.s)],['원점수',x=>x.raw],['석차',x=>x.r]);
+  if(t.grade)cols.push(['등급',x=>x.g]);
+  cols.push(['성취도',x=>x.a||'-'],['반',x=>x.ban],['번호',x=>x.no]);
+  return cols;
+}
+function fRenderStudents(){
+  const R=F.res;if(!R||R.err)return;const t=TYPES[F.type];const cols=fCols(R);
+  $('fHead').innerHTML='<tr>'+cols.map(c=>`<th${c[2]?` title="${esc(c[2])}"`:''}>${esc(c[0])}</th>`).join('')+'</tr>';
+  const list=F.sort==='id'?[...R.st].sort((a,b)=>a.k-b.k):R.st;let pg=null;
+  $('fSBody').innerHTML=list.map(x=>{const split=t.grade&&F.sort==='score'&&pg!==null&&x.g!==pg;pg=x.g;
+    return `<tr class="${t.grade?'t-g'+x.g:''}${split?' split':''}">${cols.map(c=>`<td>${c[1](x)}</td>`).join('')}</tr>`}).join('');
+}
+
+/* ---------- 엑셀 내보내기 ---------- */
+async function fExport(){
+  const R=F.res;if(!R||R.err||!R.cr.ok||!R.N)return;
+  const t=TYPES[F.type];const subject=[...new Set(F.items.map(c=>c.meta.subject).filter(Boolean))].join(', ');
+  const wb=new ExcelJS.Workbook();
+  const thin={style:'thin',color:{argb:'FFBFBFBF'}};const B={top:thin,bottom:thin,left:thin,right:thin};
+  const fill=hex=>({type:'pattern',pattern:'solid',fgColor:{argb:'FF'+hex}});
+  const headStyle=c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill=fill('1F3864');c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border=B};
+  const cols=[['학번',x=>x.id,10]];
+  R.act.forEach(it=>cols.push([itemShort(it),x=>x.parts[it.id],10]));
+  cols.push([`합계(${fmt(R.W)})`,x=>x.s,11],['원점수',x=>x.raw,8],['석차',x=>x.r,7]);
+  if(t.grade)cols.push(['등급',x=>x.g,7]);
+  cols.push(['성취도',x=>x.a,8],['반',x=>x.ban,6],['번호',x=>x.no,6]);
+  function sheet(name,list,splits){
+    const sh=wb.addWorksheet(name);sh.columns=cols.map(c=>({width:c[2]}));
+    sh.addRow(cols.map(c=>c[0])).eachCell(headStyle);sh.views=[{state:'frozen',ySplit:1}];let pg=null;
+    list.forEach(x=>{const r=sh.addRow(cols.map(c=>c[1](x)));const split=splits&&t.grade&&pg!==null&&x.g!==pg;pg=x.g;
+      r.eachCell(c=>{if(typeof c.value==='number'&&!Number.isInteger(c.value))c.numFmt='0.0#';if(t.grade)c.fill=fill(XL_FILL[x.g-1]);c.alignment={horizontal:'center'};c.border=split?{...B,top:{style:'medium',color:{argb:'FF000000'}}}:B})});
+    return sh}
+  const s1=sheet('점수순',R.st,true);sheet('학번순',[...R.st].sort((a,b)=>a.k-b.k),false);
+  const C0=cols.length+2;let row=2;[18,16,10,11,9,8,8].forEach((w,j)=>s1.getColumn(C0+j).width=w);
+  const put=(r,c,v,st)=>{const cell=s1.getCell(r,c);cell.value=v;cell.alignment={horizontal:'center',vertical:'middle'};cell.border=B;if(st)st(cell);return cell};
+  const note=t2=>{const c=s1.getCell(row,C0);c.value=t2;c.font={italic:true,size:9,color:{argb:'FF595959'}};row++};
+  const title=t2=>{const c=s1.getCell(row,C0);c.value=t2;c.font={bold:true,size:11};row++};
+  title('기본 정보');
+  const lvlDesc=!t.levels?'P (이수)':`${F.mode==='fixed'?`고정분할 (${t.fixed.join('/')}%)`:'추정분할'} → 분할점수 ${R.cr.cuts.map(fmt).join(' / ')} (${F.rawLv?'원점수':'합계'}와 비교)`;
+  [['과목',subject],['학년',F.grade?`${F.grade}학년`:''],['과목 유형',t.name],['만점(반영비율 합계)',R.W],['응시자',`${R.N}명 (평균 ${R.stat.mean.toFixed(1)})`],['합산 제외',`${R.excluded.length}명`],['성취도 기준',lvlDesc]]
+    .forEach(([k,v])=>{put(row,C0,k,c=>{c.font={bold:true};c.fill=fill('F2F2F2')});s1.mergeCells(row,C0+1,row,C0+4);put(row,C0+1,v,c=>c.alignment={horizontal:'left',vertical:'middle'});for(let j=2;j<=4;j++)s1.getCell(row,C0+j).border=B;row++});
+  row++;title('반영 항목');
+  ['항목','구분','만점','반영비율(%)'].forEach((h,j)=>put(row,C0+j,h,headStyle));row++;
+  R.act.forEach(it=>{[itemName(it),KINDS[it.kind],it.max,R.rs.w[it.id]].forEach((v,j)=>put(row,C0+j,v));row++});
+  row++;
+  if(t.grade){title('석차등급 (5등급)');
+    ['등급','누적비율','인원','최저점','최고점'].forEach((h,j)=>put(row,C0+j,h,headStyle));row++;
+    R.grades.forEach(x=>{[`${x.gr}등급`,`${Math.round(CUM[x.gr-1]*100)}%`,x.n,x.lo==null?'-':x.lo,x.hi==null?'-':x.hi].forEach((v,j)=>put(row,C0+j,v,c=>c.fill=fill(XL_FILL[x.gr-1])));row++});
+    ['합계','',R.N,'',''].forEach((v,j)=>put(row,C0+j,v,c=>c.font={bold:true}));row++;note('동점자 중간석차 기준');row++}
+  title('성취도');
+  ['성취도','구간','인원','비율'].forEach((h,j)=>put(row,C0+j,h,headStyle));row++;
+  R.levels.forEach(x=>{[x.L,x.range,x.n,`${(x.n/R.N*100).toFixed(1)}%`].forEach((v,j)=>put(row,C0+j,v));row++});
+  ['합계','',R.N,'100.0%'].forEach((v,j)=>put(row,C0+j,v,c=>c.font={bold:true}));row++;note(`비율은 응시자 ${R.N}명 기준`);row++;
+  title('반별 통계');
+  ['반','응시','평균','표준편차','중앙값','최고','최저'].forEach((h,j)=>put(row,C0+j,h,headStyle));row++;
+  [...R.clsStats.map(x=>[`${x.ban}반`,x]),['전체',R.stat]].forEach(([lab,x])=>{[lab,x.n,r2(x.mean),r2(x.sd),r2(x.med),x.max,x.min].forEach((v,j)=>put(row,C0+j,v,lab==='전체'?c=>c.font={bold:true}:null));row++});
+  note('표준편차는 응시자 전체를 모집단으로 계산');row++;
+  if(R.excluded.length){title('합산 제외');['학번','사유'].forEach((h,j)=>put(row,C0+j,h,headStyle));row++;R.excluded.forEach(x=>{put(row,C0,x.id);put(row,C0+1,x.why);row++});row++}
+  note('항목별 환산점수(점수÷만점×반영비율)는 소수 셋째 자리에서 반올림해 더했습니다.');
+  note('석차·등급은 합계로, 성취도는 '+(F.rawLv?'원점수(합계 반올림 정수)':'합계')+'로 정했습니다. 참고용 결과입니다.');
+  const buf=await wb.xlsx.writeBuffer();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=`${(subject||'과목').replace(/[\\/:*?"<>|]/g,'_')}_학기말성적.xlsx`;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+
+/* ---------- 이벤트 ---------- */
+for(const [d,i] of [['fdrop','ffile'],['fdrop2','ffile2']]){
+  const D=$(d),I=$(i);
+  I.addEventListener('change',()=>{fOnFiles(I.files);I.value=''});
+  D.addEventListener('dragover',e=>{e.preventDefault();D.classList.add('over')});
+  D.addEventListener('dragleave',()=>D.classList.remove('over'));
+  D.addEventListener('drop',e=>{e.preventDefault();D.classList.remove('over');fOnFiles(e.dataTransfer.files)});
+}
+const fItem=id=>F.items.find(i=>i.id===+id);
+$('fiBody').addEventListener('change',e=>{const s=e.target.closest('select[data-fk]');if(!s)return;
+  const it=fItem(s.dataset.fk);it.kind=s.value;if(it.kind!=='perf')it.label=KINDS[it.kind];else it.label=it.meta.area||it.file.replace(/\.xlsx$/i,'');
+  F.items.sort((a,b)=>KORDER[a.kind]-KORDER[b.kind]||a.id-b.id);F.notice='';fRenderItems();fRender()});
+$('fiBody').addEventListener('input',e=>{
+  const m=e.target.closest('input[data-fmax]');
+  if(m){const v=parseFloat(m.value);if(v>0){fItem(m.dataset.fmax).max=v;fRender()}return}
+  const r=e.target.closest('input[data-fr]');
+  if(r){fItem(r.dataset.fr).ratio=r.value.trim();fRender()}});
+$('fiBody').addEventListener('click',e=>{const b=e.target.closest('button[data-fdel]');if(!b)return;
+  F.items=F.items.filter(i=>i.id!==+b.dataset.fdel);F.notice='';fAfterChange()});
+$('fGrade').addEventListener('input',e=>{F.grade=parseInt(e.target.value)||0;fRender();fRenderChecks()});
+$('fTypeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.type=b.dataset.t;fRender()});
+$('fModeSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;F.mode=b.dataset.m;$('fCutBox').dataset.sig='';fRender();
+  if(F.mode==='est'){const f=$('fCutIn').querySelector('input');if(f)f.focus()}});
+$('fCutIn').addEventListener('input',e=>{const i=e.target.closest('input[data-c]');if(!i)return;F.cuts[TYPES[F.type].levels.length][+i.dataset.c]=i.value.trim();fRender()});
+$('fRaw').addEventListener('change',e=>{F.rawLv=e.target.checked;fRender()});
+$('fZero').addEventListener('change',e=>{F.zero=e.target.checked;fRender()});
+$('fSortSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.sort=b.dataset.s;[...$('fSortSeg').children].forEach(x=>x.classList.toggle('on',x===b));fRenderStudents()});
+$('fDl').addEventListener('click',()=>fExport().catch(e=>alert('내보내기 실패: '+e.message)));
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){window.__fAdd=async(b,n)=>{const e=await fAdd(b,n);fAfterChange();return e};window.__F=F}
+
+/* ---------- 처음 화면 / 탭 ---------- */
+function viewFromHash(){const h=location.hash.replace('#','');return h==='exam'||h==='final'?h:''}
+function setView(v){
+  $('home').classList.toggle('hidden',!!v);
+  $('examView').classList.toggle('hidden',v!=='exam');
+  $('finalView').classList.toggle('hidden',v!=='final');
+  $('modeNav').classList.toggle('hidden',!v);
+  [...$('modeNav').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  document.title=v==='final'?'학기말 최종 등급 산출 · 정기시험 분석하기':'정기시험 분석하기';
+}
+window.addEventListener('hashchange',()=>setView(viewFromHash()));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;e.preventDefault();location.hash=b.dataset.go||'';if(!b.dataset.go)history.replaceState(null,'',location.pathname+location.search);setView(viewFromHash())});
+setView(viewFromHash());
 </script>
 <script>/*! ExcelJS 19-10-2023 */
 
