@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CFQWn5i07s5alcKawLtmfqDepocldpWgr8hXfl+L8+U=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IPey9VKQU2g0DV2ihPnN/zbtk5JrjaKJ3gMlqgcewDg=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="나이스 정기시험·수행평가 일람표 xlsx를 올리면 5등급·성취도·석차·반별 통계, 1차→2차 변화, 학기말 최종 등급을 바로 보여 줍니다. 파일은 브라우저 안에서만 처리합니다.">
@@ -409,16 +409,7 @@ tfoot td{font-weight:600}
             <div class="note" id="fCutNote"></div>
             <div id="fCutErr" class="alert bad hidden"></div></div>
         </div>
-        <div class="opt" id="fRawRow">
-          <span class="lab">성취도 기준 점수</span>
-          <div><label class="chk"><input type="checkbox" id="fRaw" checked> 원점수(합계를 소수 첫째 자리에서 반올림한 정수)로 성취도 정하기</label>
-          <div class="note">끄면 소수까지의 합계로 정합니다. 석차와 석차등급은 어느 쪽이든 합계로 정합니다.</div></div>
-        </div>
-        <div class="opt">
-          <span class="lab">점수가 없는 학생</span>
-          <div><label class="chk"><input type="checkbox" id="fZero"> 결시·미입력 항목은 0점으로 두고 합산에 포함</label>
-          <div class="note">끄면 반영 항목 중 하나라도 점수가 없는 학생은 합산에서 빼고 따로 보여 줍니다.</div></div>
-        </div>
+        <div class="note" style="margin-top:18px">산출 기준은 <b>경기도교육청 2026학년도 고등학교 학업성적관리 시행지침</b>을 따랐습니다. 환산점수 합계는 소수 셋째 자리에서 반올림해 소수 둘째 자리까지, 원점수는 그 합계를 소수 첫째 자리에서 반올림한 정수로 구하고, 석차·5등급은 환산점수 합계로, 성취도는 원점수로 정합니다. 반영 항목 중 점수가 없는 학생은 합산에서 빼고 따로 보여 줍니다. 세부 기준(분할점수 산출 방식, 동점자 처리, 결시생 처리 등)은 <b>학교별 학업성적관리규정</b>에 따라 다를 수 있으니 학교 규정과 나이스 결과를 꼭 확인하세요.</div>
       </section>
 
       <div id="fResult" class="hidden">
@@ -1317,8 +1308,6 @@ function fRenderMethod(){
   [...$('fTypeSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.t===F.type));
   $('fTypeNote').textContent=t.note;
   $('fLevelPanel').classList.toggle('hidden',!t.levels);
-  $('fRawRow').classList.toggle('hidden',!t.levels);
-  $('fRaw').checked=F.rawLv;$('fZero').checked=F.zero;
   if(t.levels){const L=t.levels;const sig=F.type+'|'+F.mode;
     if($('fCutBox').dataset.sig!==sig){$('fCutBox').dataset.sig=sig;
       $('fModeSeg').innerHTML=`<button data-m="fixed" class="${F.mode==='fixed'?'on':''}">고정분할</button><button data-m="est" class="${F.mode==='est'?'on':''}">추정분할</button>`;
@@ -1458,8 +1447,6 @@ $('fTypeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('fModeSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;F.mode=b.dataset.m;$('fCutBox').dataset.sig='';$('fCutIn').dataset.ids='';fRender();
   if(F.mode==='est'){const f=$('fCutIn').querySelector('input');if(f)f.focus()}});
 $('fCutIn').addEventListener('input',e=>{const i=e.target.closest('input[data-c]');if(!i)return;fItem(i.dataset.i).cuts[TYPES[F.type].levels.length][+i.dataset.c]=i.value.trim();fRender()});
-$('fRaw').addEventListener('change',e=>{F.rawLv=e.target.checked;fRender()});
-$('fZero').addEventListener('change',e=>{F.zero=e.target.checked;fRender()});
 $('fSortSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.sort=b.dataset.s;[...$('fSortSeg').children].forEach(x=>x.classList.toggle('on',x===b));fRenderStudents()});
 $('fDl').addEventListener('click',()=>fExport().catch(e=>alert('내보내기 실패: '+e.message)));
 if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){window.__fAdd=async(b,n)=>{const e=await fAdd(b,n);fAfterChange();return e};window.__F=F}
