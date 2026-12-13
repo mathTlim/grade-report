@@ -2,13 +2,13 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IPey9VKQU2g0DV2ihPnN/zbtk5JrjaKJ3gMlqgcewDg=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Vwh0ogdKytnd9Hzm9s2crxvQbaCPrqTEx/VqZFBgmiA=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="나이스 정기시험·수행평가 일람표 xlsx를 올리면 5등급·성취도·석차·반별 통계, 1차→2차 변화, 학기말 최종 등급을 바로 보여 줍니다. 파일은 브라우저 안에서만 처리합니다.">
 <link rel="canonical" href="https://mathtlim.github.io/grade-report/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="정기시험 분석하기">
+<meta property="og:title" content="성적한눈에">
 <meta property="og:description" content="나이스 정기시험·수행평가 일람표 xlsx를 올리면 5등급·성취도·석차·반별 통계, 1차→2차 변화, 학기말 최종 등급을 바로 보여 줍니다. 파일은 브라우저 안에서만 처리합니다.">
 <meta property="og:url" content="https://mathtlim.github.io/grade-report/">
 <meta property="og:image" content="https://mathtlim.github.io/grade-report/cover.png">
@@ -16,7 +16,7 @@
 <meta property="og:image:height" content="1000">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<title>정기시험 분석하기</title>
+<title>성적한눈에</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{
@@ -201,7 +201,7 @@ tfoot td{font-weight:600}
 <div class="wrap">
   <header>
     <p class="kicker">성적 처리 기다리기 힘든 선생님을 위한</p>
-    <h1>정기시험 분석하기</h1>
+    <h1>성적한눈에</h1>
     <div class="lock">파일은 이 브라우저 안에서만 처리되며 어디로도 전송되지 않습니다</div>
     <div class="seg nav hidden" id="modeNav"><button data-go="">처음으로</button><button data-v="exam" data-go="exam">지필평가 분석</button><button data-v="final" data-go="final">학기말 최종 등급 산출</button></div>
   </header>
@@ -449,7 +449,7 @@ tfoot td{font-weight:600}
     </div>
   </div>
 
-  <footer class="credit">만든 사람 · 지쓰리</footer>
+  <footer class="credit">만든 사람 · 안곡고 지3</footer>
 </div>
 
 <script>
@@ -1459,7 +1459,7 @@ function setView(v){
   $('finalView').classList.toggle('hidden',v!=='final');
   $('modeNav').classList.toggle('hidden',!v);
   [...$('modeNav').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  document.title=v==='final'?'학기말 최종 등급 산출 · 정기시험 분석하기':'정기시험 분석하기';
+  document.title=v==='final'?'학기말 최종 등급 산출 · 성적한눈에':'성적한눈에';
 }
 window.addEventListener('hashchange',()=>setView(viewFromHash()));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;e.preventDefault();location.hash=b.dataset.go||'';if(!b.dataset.go)history.replaceState(null,'',location.pathname+location.search);setView(viewFromHash())});
