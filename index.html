@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vppK2OLHHLKtGtGvidkmGqB0e/HqmDsHeA46IlxqCmY=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CFQWn5i07s5alcKawLtmfqDepocldpWgr8hXfl+L8+U=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="나이스 정기시험·수행평가 일람표 xlsx를 올리면 5등급·성취도·석차·반별 통계, 1차→2차 변화, 학기말 최종 등급을 바로 보여 줍니다. 파일은 브라우저 안에서만 처리합니다.">
@@ -1238,7 +1238,7 @@ function fCuts(W,act,rs){
     if(c.some(v=>v<0||v>it.max)){errs.push(`${who}분할점수는 0~${fmt(it.max)} 사이여야 합니다.`);continue}
     let bad=false;for(let k=0;k<n-1;k++)if(!(c[k]>c[k+1])){errs.push(who+L.slice(0,n).map((x,q)=>`${x}/${L[q+1]}`).join(' > ')+' 순서로 작아져야 합니다.');bad=true;break}
     if(bad)continue;
-    c.forEach((v,k)=>cuts[k]+=r2(v/it.max*rs.w[it.id]));
+    c.forEach((v,k)=>cuts[k]+=v/it.max*rs.w[it.id]);
   }
   return errs.length?{ok:false,errs}:{ok:true,cuts:cuts.map(r2)};
 }
@@ -1252,7 +1252,7 @@ function fCompute(){
   for(const [k,[ban,no]] of keys){
     const parts={},miss=[];let s=0,present=0;
     for(const it of act){const st=it.byKey.get(k);
-      if(st&&st.s!=null){parts[it.id]=st.s;s+=r2(st.s/it.max*rs.w[it.id]);present++}
+      if(st&&st.s!=null){parts[it.id]=st.s;s+=st.s/it.max*rs.w[it.id];present++}
       else if(F.zero)parts[it.id]=0;
       else miss.push(`${itemShort(it)} ${st?st.why:'없음'}`)}
     if(miss.length)excl.push({ban,no,why:miss.join(', ')});
@@ -1362,7 +1362,7 @@ function fRender(){
   fRenderStudents();
   $('fExBox').classList.toggle('hidden',!R.excluded.length);
   $('fExList').innerHTML=R.excluded.map(x=>`<span class="chip">${x.id} ${esc(x.why)}</span>`).join('');
-  $('fSNote').textContent='항목별 환산점수(점수÷만점×반영비율)는 소수 셋째 자리에서 반올림해 더했습니다. 석차·등급은 합계로, 성취도는 '+(F.rawLv?'원점수':'합계')+'로 정했습니다. 미응시 인정점은 반영하지 않았습니다.';
+  $('fSNote').textContent='환산점수(점수÷만점×반영비율)의 합계를 소수 셋째 자리에서 반올림해 소수 둘째 자리까지 구했습니다(경기도교육청 시행지침 기준). 석차·등급은 이 합계로, 성취도는 '+(F.rawLv?'원점수':'합계')+'로 정했습니다. 미응시 인정점은 반영하지 않았습니다.';
 }
 function fCols(R){
   const t=TYPES[F.type];
@@ -1426,7 +1426,7 @@ async function fExport(){
   [...R.clsStats.map(x=>[`${x.ban}반`,x]),['전체',R.stat]].forEach(([lab,x])=>{[lab,x.n,r2(x.mean),r2(x.sd),r2(x.med),x.max,x.min].forEach((v,j)=>put(row,C0+j,v,lab==='전체'?c=>c.font={bold:true}:null));row++});
   note('표준편차는 응시자 전체를 모집단으로 계산');row++;
   if(R.excluded.length){title('합산 제외');['학번','사유'].forEach((h,j)=>put(row,C0+j,h,headStyle));row++;R.excluded.forEach(x=>{put(row,C0,x.id);put(row,C0+1,x.why);row++});row++}
-  note('항목별 환산점수(점수÷만점×반영비율)는 소수 셋째 자리에서 반올림해 더했습니다.');
+  note('환산점수(점수÷만점×반영비율) 합계를 소수 셋째 자리에서 반올림해 소수 둘째 자리까지 구했습니다.');
   note('석차·등급은 합계로, 성취도는 '+(F.rawLv?'원점수(합계 반올림 정수)':'합계')+'로 정했습니다. 참고용 결과입니다.');
   const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
