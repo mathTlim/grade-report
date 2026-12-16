@@ -622,9 +622,11 @@ function guessRole(meta,name){
 /* ---------- 계산 ---------- */
 function rankList(list){
   const N=list.length;list.sort((a,b)=>b.s-a.s||a.k-b.k);
+  // 학교생활기록부 기재요령 '수강자수별 등급인원 조건표': 등급별 누적인원 = 수강자수×누적비율을 소수 첫째 자리에서 반올림
+  const CUT=CUM.map(c=>Math.floor(N*c+0.5+1e-9));
   let i=0;
   while(i<N){let j=i;while(j<N&&list[j].s===list[i].s)j++;const mid=i+(j-i+1)/2;
-    const gr=CUM.findIndex(c=>mid/N<=c+1e-9)+1;for(let k=i;k<j;k++){list[k].r=i+1;list[k].g=gr}i=j}
+    const gr=CUT.findIndex(c=>mid<=c+1e-9)+1;for(let k=i;k<j;k++){list[k].r=i+1;list[k].g=gr}i=j}
   return list;
 }
 function ratioState(){
