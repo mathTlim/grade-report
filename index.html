@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-40Ypqh+GBNmGfU1Z+rDMQmMa7oBUdhpBoMsTCDi0a2k=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uAqscFy/47j8YpRqyXfR7ql6emINHey/dbG/3HcWozg=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="나이스 정기시험·수행평가 일람표 xlsx를 올리면 5등급·성취도·석차·반별 통계, 1차→2차 변화, 학기말 최종 등급을 바로 보여 줍니다. 파일은 브라우저 안에서만 처리합니다.">
@@ -794,7 +794,9 @@ function cutsFor(target,rs){
   for(const r of roles){const cr=cutsForRole(r);if(!cr.ok){errs.push(...cr.errs);bad.push(r);continue}
     cr.cuts.forEach((v,k)=>cuts[k]+=r2(v/comp(r).max*rs.w[r]))}
   if(errs.length)return {ok:false,errs,bad};
-  return {ok:true,cuts:cuts.map(r2),roles};
+  // 나이스는 추정분할의 최종(합산) 분할점수를 정수로 반올림해 원점수(정수)와 비교한다
+  const est=roles.some(r=>S.lv[r].mode==='est');
+  return {ok:true,cuts:cuts.map(v=>est?Math.round(r2(v)+1e-9):r2(v)),roles,est};
 }
 // 기술통계 (표준편차는 응시자 전체를 모집단으로)
 function statsOf(vals){
@@ -958,12 +960,12 @@ function render(keepFiles){
   if(t.levels)$('lvRows').querySelectorAll('.lvrow').forEach(row=>{const bad=S.lv[row.dataset.role].mode==='est'&&!cutsForRole(row.dataset.role).ok;row.querySelectorAll('input').forEach(i=>i.classList.toggle('err',bad))});
   const sc=$('sumCuts');
   if(t.levels&&S.target==='sum'&&R.cr.ok){const L=t.levels;
-    sc.innerHTML=`<span>합산 분할점수 (만점 ${fmt(R.max)}점) · 각 시험 분할점수 ÷ 만점 × 반영비율을 더한 값</span>`+R.cr.cuts.map((v,k)=>`${L[k]}/${L[k+1]} <b>${fmt(v)}</b>`).join(' &nbsp;·&nbsp; ');
+    sc.innerHTML=`<span>합산 분할점수 (만점 ${fmt(R.max)}점) · 각 시험 분할점수 ÷ 만점 × 반영비율을 더한 값(추정분할은 나이스처럼 정수로 반올림)</span>`+R.cr.cuts.map((v,k)=>`${L[k]}/${L[k+1]} <b>${fmt(v)}</b>`).join(' &nbsp;·&nbsp; ');
     sc.classList.remove('hidden')}else sc.classList.add('hidden');
   if(R.levels){
     $('aBody').innerHTML=R.levels.map(x=>`<tr><td><b>${x.L}</b></td><td>${x.range}</td><td>${x.n}</td><td>${R.N?(x.n/R.N*100).toFixed(1):'0.0'}%</td></tr>`).join('');
     $('aFoot').innerHTML=`<tr><td>합계</td><td></td><td>${R.N}</td><td>${R.N?'100.0':'0.0'}%</td></tr>`;
-    $('aNote').textContent=`${targetLabel(R)} · 응시자 ${R.N}명 기준`+(t.levels&&S.target!=='sum'&&S.lv[S.target].mode==='fixed'&&R.max!==100?` · 만점 ${fmt(R.max)}점 기준으로 환산`:'')+(t.levels&&S.target==='sum'?' · 합산 분할점수 기준':'');
+    $('aNote').textContent=`${targetLabel(R)} · 응시자 ${R.N}명 기준`+(t.levels&&S.target!=='sum'&&S.lv[S.target].mode==='fixed'&&R.max!==100?` · 만점 ${fmt(R.max)}점 기준으로 환산`:'')+(t.levels&&S.target==='sum'?(R.cr.est?' · 합산 분할점수(정수 반올림) 기준':' · 합산 분할점수 기준'):'');
   }else{$('aBody').innerHTML=`<tr><td colspan="4" class="muted">${R.err?'반영비율을 확인하세요':'분할점수를 입력하면 표시됩니다'}</td></tr>`;$('aFoot').innerHTML='';$('aNote').textContent=''}
   $('dl').disabled=!R.N||!R.cr.ok;
   renderDist(R);
@@ -1374,7 +1376,9 @@ function fCuts(W,act,rs){
     if(bad)continue;
     c.forEach((v,k)=>cuts[k]+=v/it.max*rs.w[it.id]);
   }
-  return errs.length?{ok:false,errs}:{ok:true,cuts:cuts.map(r2)};
+  // 나이스는 추정분할의 최종(합산) 분할점수를 정수로 반올림해 원점수(정수)와 비교한다
+  const rnd=F.rawLv;
+  return errs.length?{ok:false,errs}:{ok:true,cuts:cuts.map(v=>rnd?Math.round(r2(v)+1e-9):r2(v)),est:rnd};
 }
 function fCompute(){
   const t=TYPES[F.type];const rs=fRatios();
