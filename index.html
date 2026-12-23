@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uAqscFy/47j8YpRqyXfR7ql6emINHey/dbG/3HcWozg=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kEpSWeqAoBrQOorQ37WyLcLhhGxLWilShPneP73y1UI=' 'sha256-9PIwSH0ttgu34rKdj8f9m4YpPejanN4IMW53WEsk9W4='; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="나이스 정기시험·수행평가 일람표 xlsx를 올리면 5등급·성취도·석차·반별 통계, 1차→2차 변화, 학기말 최종 등급을 바로 보여 줍니다. 파일은 브라우저 안에서만 처리합니다.">
@@ -1083,6 +1083,16 @@ function renderImpRows(){
 }
 
 /* ---------- 엑셀 내보내기 ---------- */
+// (확인필요) 표시: 석차가 같은 동점자, 석차등급이 갈리는 경계의 바로 위·아래 학생. list는 석차 순
+function checkMarks(list,hasGrade){
+  const why=new Map(list.map(x=>[x,[]])),count={};
+  list.forEach(x=>count[x.r]=(count[x.r]||0)+1);
+  list.forEach(x=>{if(count[x.r]>1)why.get(x).push('동점')});
+  if(hasGrade)for(let i=0;i+1<list.length;i++){const a=list[i],b=list[i+1];
+    if(a.g!==b.g)list.forEach(x=>{if(x.r===a.r||x.r===b.r)why.get(x).push(`${a.g}·${b.g}등급 경계`)})}
+  return x=>why.get(x).length?`(확인필요) ${why.get(x).join(', ')}`:'';
+}
+const CHECK_NOTE=hasGrade=>`확인 열의 (확인필요): 동점자${hasGrade?', 석차등급이 갈리는 바로 위·아래 학생':''}. 학교 규정과 나이스 결과를 확인하세요.`;
 async function exportXlsx(){
   const R=S.res;if(!R||!R.cr.ok||!R.N)return;
   const t=TYPES[S.type];const cs=sortedComps();const M0=cs[0].meta;
@@ -1097,6 +1107,7 @@ async function exportXlsx(){
   if(t.levels)cols.push(['석차',x=>x.r,7]);
   if(t.grade)cols.push(['등급',x=>x.g,7]);
   cols.push(['성취도',x=>x.a,8],['반',x=>x.ban,6],['번호',x=>x.no,6]);
+  if(t.levels){const mark=checkMarks(R.st,t.grade);cols.push(['확인',mark,34])}
   function studentSheet(name,list,splits){
     const sh=wb.addWorksheet(name);
     sh.columns=cols.map(c=>({width:c[2]}));
@@ -1147,6 +1158,7 @@ async function exportXlsx(){
   ['반','응시','평균','표준편차','중앙값','최고','최저'].forEach((h,j)=>put(row,C0+j,h,headStyle));row++;
   [...R.clsStats.map(x=>[`${x.ban}반`,x]),['전체',R.stat]].forEach(([lab,x])=>{[lab,x.n,r2(x.mean),r2(x.sd),r2(x.med),x.max,x.min].forEach((v,j)=>put(row,C0+j,v,lab==='전체'?c=>c.font={bold:true}:null));row++});
   note('표준편차는 응시자 전체를 모집단으로 계산');row++;
+  if(t.levels){note(CHECK_NOTE(t.grade));row++}
   if(R.excluded.length){
     title(S.target==='sum'?'합산 제외':'미응시 (계산 제외)');
     ['학번','사유'].forEach((h,j)=>put(row,C0+j,h,headStyle));row++;
@@ -1533,6 +1545,7 @@ async function fExport(){
   cols.push([`합계(${fmt(R.W)})`,x=>x.s,11],['원점수',x=>x.raw,8],['석차',x=>x.r,7]);
   if(t.grade)cols.push(['등급',x=>x.g,7]);
   cols.push(['성취도',x=>x.a,8],['반',x=>x.ban,6],['번호',x=>x.no,6]);
+  cols.push(['확인',checkMarks(R.st,t.grade),34]);
   function sheet(name,list,splits){
     const sh=wb.addWorksheet(name);sh.columns=cols.map(c=>({width:c[2]}));
     sh.addRow(cols.map(c=>c[0])).eachCell(headStyle);sh.views=[{state:'frozen',ySplit:1}];let pg=null;
@@ -1567,6 +1580,7 @@ async function fExport(){
   if(R.excluded.length){title('합산 제외');['학번','사유'].forEach((h,j)=>put(row,C0+j,h,headStyle));row++;R.excluded.forEach(x=>{put(row,C0,x.id);put(row,C0+1,x.why);row++});row++}
   note('환산점수(점수÷만점×반영비율) 합계를 소수 셋째 자리에서 반올림해 소수 둘째 자리까지 구했습니다.');
   note('석차·등급은 합계로, 성취도는 '+(F.rawLv?'원점수(합계 반올림 정수)':'합계')+'로 정했습니다. 참고용 결과입니다.');
+  note(CHECK_NOTE(t.grade));
   const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download=`${(subject||'과목').replace(/[\\/:*?"<>|]/g,'_')}_학기말성적.xlsx`;document.body.appendChild(a);a.click();
